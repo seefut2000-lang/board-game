@@ -14,6 +14,8 @@ function start(r){
   const wolf=r.game==='wolf',n=r.players.length;
   if(n<(wolf?4:3))fail('คนยังไม่พอ');
   const list=wolf?['wolf','seer','doc','vil','jester','cop','watch']:['spy'];
+  // บทที่เจ้าของห้องปิดไว้จะถูกแทนด้วยชาวบ้าน
+  for(const k in r.opt)if(!r.opt[k]&&list.includes(k))list.splice(list.indexOf(k),1);
   if(wolf&&n>7)list.splice(1,0,'wolf');
   r.roles={};shuffle(r.players.map(p=>p.id)).forEach((id,i)=>r.roles[id]=list[i]||(wolf?'vil':'civ'));
   Object.assign(r,{dead:[],shot:false,notes:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null,place:PLACES[Math.random()*PLACES.length|0]});go(r,wolf?'night':'day');
@@ -88,8 +90,10 @@ function view(r,p){
   if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>short(x.name)).join(', ');
   if(role==='civ')info='สถานที่: '+r.place;
   if(role==='watch'||role==='seer')info=r.notes[p.id]||'';
-  return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined}))};
+  return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
+    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
+      // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
+      bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
 }
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
@@ -98,7 +102,7 @@ function api(q){
   if(q.op==='create'){
     if(rooms.size>200)fail('ห้องเต็ม');
     let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
-    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set()});
+    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set(),opt:{jester:true,cop:true,watch:true}});
   }else r=rooms.get(String(q.code))||fail('ไม่พบห้อง');
   r.seen=Date.now();
   let p=r.players.find(x=>x.token===token);
@@ -117,6 +121,7 @@ function api(q){
     // เรียง id ใหม่ เพราะเกมใช้ id เป็นลำดับในรายชื่อ
     if(i>=0){r.kicked.add(r.players[i].token);r.players.splice(i,1);r.players.forEach((x,n)=>x.id=n)}
   }
+  if(q.op==='role'&&host&&r.phase==='lobby'&&Object.hasOwn(r.opt,q.role))r.opt[q.role]=!!q.on;
   if(q.op==='start'&&host&&r.phase==='lobby')start(r);
   if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
