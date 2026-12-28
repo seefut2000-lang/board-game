@@ -4,7 +4,11 @@ const PLACES=['โรงพยาบาล','สนามบิน','ตลา�
 const fail=m=>{throw new Error(m)};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const alive=r=>r.players.filter(p=>r.roles[p.id]&&!r.dead.includes(p.id));
-const name=(r,i)=>r.players[i]?.name;
+// ชื่อยาวได้ไม่จำกัด แต่ในข้อความประกาศจะย่อ ไม่ให้ดันเนื้อหาอื่นหาย
+const short=n=>{const c=Array.from(n||'');return c.length>24?c.slice(0,24).join('')+'…':n};
+const name=(r,i)=>short(r.players[i]?.name);
+const clean=v=>String(v||'').trim();
+const KICKED='คุณถูกเตะออกจากห้อง';
 const clear=r=>r.players.forEach(p=>p.pick=null);
 function start(r){
   const wolf=r.game==='wolf',n=r.players.length;
@@ -38,7 +42,7 @@ function night(r){
     r.shot=true;
     if(cop.pick!==saved&&cop.pick!==out){killed.push(cop.pick);fx.push(['shot',name(r,cop.pick)+' ถูกยิง']);note(r,'🔫 '+name(r,cop.pick)+' ถูกยิง')}
   }
-  if(w&&w.pick!=null)r.notes[w.id]='บ้าน '+name(r,w.pick)+' มีคนไปหา: '+(a.filter(p=>p!==w&&p.pick===w.pick).map(p=>p.name).join(', ')||'ไม่มี');
+  if(w&&w.pick!=null)r.notes[w.id]='บ้าน '+name(r,w.pick)+' มีคนไปหา: '+(a.filter(p=>p!==w&&p.pick===w.pick).map(p=>short(p.name)).join(', ')||'ไม่มี');
   r.dead.push(...killed);
   r.msg=killed.length?killed.map(i=>name(r,i)).join(', ')+' ตายเมื่อคืน':'เมื่อคืนไม่มีใครตาย';
   if(!killed.length){if(!fx.length)fx.push(['calm','คืนนี้สงบ ไม่มีใครตาย']);note(r,'🌙 ไม่มีใครตายตอนกลางคืน')}
@@ -81,11 +85,11 @@ function tick(r){
 function view(r,p){
   const role=r.roles[p.id],end=r.phase==='end';
   let info='';
-  if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>x.name).join(', ');
+  if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>short(x.name)).join(', ');
   if(role==='civ')info='สถานที่: '+r.place;
   if(role==='watch'||role==='seer')info=r.notes[p.id]||'';
   return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined}))};
+    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined}))};
 }
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
@@ -94,17 +98,25 @@ function api(q){
   if(q.op==='create'){
     if(rooms.size>200)fail('ห้องเต็ม');
     let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
-    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0});
+    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set()});
   }else r=rooms.get(String(q.code))||fail('ไม่พบห้อง');
   r.seen=Date.now();
   let p=r.players.find(x=>x.token===token);
   if(!p){
+    if(q.op!=='join'&&r.kicked.has(token))fail(KICKED);
     if(!['create','join'].includes(q.op)||r.phase!=='lobby'||r.players.length>=12)fail('เข้าห้องนี้ไม่ได้');
-    r.players.push(p={id:r.players.length,token,name:String(q.name||'').trim().slice(0,16)||'ผู้เล่น',pick:null});
+    r.kicked.delete(token);
+    r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',pick:null});
   }
   const host=r.host===p.id;
   if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='spy'?'spy':'wolf';
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
+  if(q.op==='rename'&&['lobby','end'].includes(r.phase))p.name=clean(q.name)||p.name;
+  if(q.op==='kick'&&host&&r.phase==='lobby'){
+    const i=r.players.findIndex(x=>x.key===q.key&&x!==p);
+    // เรียง id ใหม่ เพราะเกมใช้ id เป็นลำดับในรายชื่อ
+    if(i>=0){r.kicked.add(r.players[i].token);r.players.splice(i,1);r.players.forEach((x,n)=>x.id=n)}
+  }
   if(q.op==='start'&&host&&r.phase==='lobby')start(r);
   if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
@@ -121,7 +133,7 @@ function api(q){
 }
 http.createServer((req,res)=>{
   if(req.method==='POST'&&req.url==='/api'){
-    let b='';req.on('data',d=>{b+=d;if(b.length>2000)req.destroy()});
+    let b='';req.setEncoding('utf8');req.on('data',d=>{b+=d;if(b.length>1e5)req.destroy()});
     req.on('end',()=>{let s=200,o;try{o=api(JSON.parse(b))}catch(e){s=400;o={error:e.message}}res.writeHead(s,{'content-type':'application/json'});res.end(JSON.stringify(o))});
     return;
   }
