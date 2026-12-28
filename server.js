@@ -36,7 +36,7 @@ function resolve(r){
   }
   r.dead.push(...killed);
   r.msg=killed.length?killed.map(i=>name(r,i)).join(', ')+(night?' ตายเมื่อคืน':' ถูกโหวตออก'):'ไม่มีใครออก';
-  if(!night&&out!=null&&r.roles[out]==='jester'){r.msg+=' · เป็นตัวตลก ชนะคนเดียว!';r.phase='end';return}
+  if(!night&&out!=null&&r.roles[out]==='jester'){r.msg+=' · เป็นคนบ้า ชนะคนเดียว!';r.phase='end';return}
   const left=alive(r),w=left.filter(p=>r.roles[p.id]==='wolf').length;
   if(!w){r.msg+=' · ชาวบ้านชนะ!';r.phase='end'}
   else if(w>=left.length-w){r.msg+=' · หมาป่าชนะ!';r.phase='end'}
