@@ -19,8 +19,8 @@ function top(list){
   const s=Object.entries(c).sort((a,b)=>b[1]-a[1]);
   return s.length&&(s.length<2||s[0][1]>s[1][1])?+s[0][0]:null;
 }
-const SEC={day:300,vote:60,defense:30,confirm:30,night:120};
-function go(r,phase){r.phase=phase;r.end=SEC[phase]?Date.now()+SEC[phase]*1000:0;clear(r)}
+const SEC={vote:60,defense:30,confirm:30,night:120};
+function go(r,phase){r.phase=phase;const sec=phase==='day'?r.minutes*60:SEC[phase];r.end=sec?Date.now()+sec*1000:0;clear(r)}
 const note=(r,t)=>{let d=r.log.find(x=>x.n===r.n);if(!d)r.log.push(d={n:r.n,lines:[]});d.lines.push(t)};
 const show=(r,list,sum)=>r.fx={id:r.fx.id+1,list,sum:sum||null};
 const acts=(r,p)=>['wolf','seer','doc','watch'].includes(r.roles[p.id])||(r.roles[p.id]==='cop'&&!r.shot);
@@ -66,7 +66,7 @@ function finish(r,out){
 function tick(r){
   const late=r.end&&Date.now()>=r.end,a=alive(r);
   if(r.phase==='night'){if(late||a.filter(p=>acts(r,p)).every(p=>p.pick!=null))night(r)}
-  else if(r.phase==='day'){if(late)go(r,'vote')}
+  else if(r.phase==='day'){if(late||a.filter(p=>p.pick===1).length*2>a.length)go(r,'vote')}
   else if(r.phase==='vote'){
     if(!late&&!a.every(p=>p.pick!=null))return;
     const t=top(a);
@@ -84,8 +84,8 @@ function view(r,p){
   if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>x.name).join(', ');
   if(role==='civ')info='สถานที่: '+r.place;
   if(role==='watch'||role==='seer')info=r.notes[p.id]||'';
-  return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,name:x.name,dead:r.dead.includes(x.id),voted:['vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined}))};
+  return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
+    players:r.players.map(x=>({id:x.id,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined}))};
 }
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
@@ -94,7 +94,7 @@ function api(q){
   if(q.op==='create'){
     if(rooms.size>200)fail('ห้องเต็ม');
     let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
-    rooms.set(code,r={code,host:0,game:'wolf',phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0});
+    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0});
   }else r=rooms.get(String(q.code))||fail('ไม่พบห้อง');
   r.seen=Date.now();
   let p=r.players.find(x=>x.token===token);
@@ -104,15 +104,16 @@ function api(q){
   }
   const host=r.host===p.id;
   if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='spy'?'spy':'wolf';
+  if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
   if(q.op==='start'&&host&&r.phase==='lobby')start(r);
   if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
   if(q.op==='pick'&&alive(r).includes(p)&&q.phase===r.phase){
     const ph=r.phase,t=q.target;
-    const ok=t===null||(ph==='confirm'?p.id!==r.accused&&(t===0||t===1):(ph==='vote'||ph==='night'&&acts(r,p))&&(alive(r).some(x=>x.id===t)||t===-1&&(ph==='vote'||r.roles[p.id]==='cop')));
+    const ok=t===null||(ph==='day'?t===1:ph==='confirm'?p.id!==r.accused&&(t===0||t===1):(ph==='vote'||ph==='night'&&acts(r,p))&&(alive(r).some(x=>x.id===t)||t===-1&&(ph==='vote'||r.roles[p.id]==='cop')));
     if(ok&&!(ph==='night'&&r.roles[p.id]==='seer'&&p.pick!=null)){
       p.pick=t;
-      if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.notes[p.id]=name(r,t)+(r.roles[t]==='wolf'?' เป็นหมาป่า!':' ไม่ใช่หมาป่า');
+      if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.notes[p.id]=name(r,t)+(['wolf','jester'].includes(r.roles[t])?' บทไม่ดี':' บทดี');
       tick(r);
     }
   }

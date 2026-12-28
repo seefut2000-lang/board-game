@@ -56,6 +56,10 @@ body.home{--ink:#fbeecb;background:#2b180f}
 .rib{background:#cda973;color:#3b2113!important;font-size:1.6cqw;font-weight:400}
 .bar{background:#6a242e;font-size:2cqw;font-weight:400}
 .list{position:absolute;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:.4cqw;padding:.4cqw;background:#694831;border-radius:10px;font-size:1.7cqw}
+.scene .time{position:absolute;left:29.11%;top:57.6%;width:41.78%;height:6.8%;display:flex;align-items:stretch;gap:.4cqw;padding:.4cqw;background:#694831;border-radius:10px;font-size:1.5cqw;color:#fbeecb}
+.time span{flex:2;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1.2}
+.scene .time button{position:static;flex:1;min-width:0;padding:0;font-size:inherit;line-height:1;background:#6b4022;border:2px solid #b98a45}
+.scene .time button.on{background:#ffcf5c;color:#1d1b33}.scene .time button:disabled:not(.on){opacity:.55}.scene .time button::after{display:none}
 .list.many{grid-template-columns:repeat(4,1fr);font-size:1.25cqw}
 .list div{display:flex;align-items:center;justify-content:center;gap:.3em;min-width:0;overflow:hidden;white-space:nowrap;border:2px solid #b98a45;border-radius:99px;background:#6b4022;line-height:1.2}
 .list .wait{border:2px dashed #8a6a48;background:none;color:#bda584}
@@ -146,7 +150,7 @@ body.home{--ink:#fbeecb;background:#2b180f}
 const app=document.getElementById('app'),err=document.getElementById('err');
 const ROLE={
 wolf:['🐺','หมาป่า','กลางคืนเลือกเหยื่อ กลางวันทำตัวเนียน'],
-seer:['🔮','ผู้หยั่งรู้','กลางคืนส่องได้ 1 คนว่าเป็นหมาป่าไหม'],
+seer:['🔮','ผู้หยั่งรู้','กลางคืนส่องได้ 1 คนว่าบทดีหรือไม่ดี'],
 doc:['🛡️','บอดี้การ์ด','กลางคืนเลือกปกป้อง 1 คนจากการโจมตี'],
 vil:['🧑‍🌾','ชาวบ้าน','จับหมาป่าให้ได้จากการคุยและโหวต'],
 spy:['🕵️','สายลับ','คุณไม่รู้สถานที่ เนียนไว้อย่าให้โดนจับ'],
@@ -201,6 +205,11 @@ function lobby(s){
   const face=['🐱','🐶','🦊','🐰','🐻','🐼','🐯','🐸','🐵','🐷','🐨','🦁'];
   s.players.forEach(p=>put('div',face[p.id%12]+' '+p.name+(p.id===s.me?' (คุณ)':''),'','',null,list));
   if(need>0)put('div','＋ รอผู้เล่น…','wait','',null,list);
+  const time=put('div','','time');time.setAttribute('role','group');time.setAttribute('aria-label','เวลาพูดคุยต่อรอบ');
+  put('span','คุย (นาที)','','',null,time);
+  [1,2,3,4,5].forEach(m=>{
+    const b=put('button',m,s.minutes===m?'on':'','',()=>call('time',{minutes:m}),time);b.ariaLabel=m+' นาที';b.ariaPressed=s.minutes===m;b.disabled=!s.host;
+  });
   [['wolf','แวร์วูฟ 4+ คน','left:29.77%;top:64.95%;width:19.60%;height:18.34%'],['spy','หาสายลับ 3+ คน','left:50.77%;top:64.95%;width:19.53%;height:18.34%']].forEach(([id,label,css])=>{
     const b=put('button','',s.game===id?'sel':'unsel',css,()=>call('game',{game:id}));b.ariaLabel=label;b.ariaPressed=s.game===id;b.disabled=!s.host;
   });
@@ -239,15 +248,15 @@ function play(s){
     put('button','','',P.card,toggle).ariaLabel='ดูบทลับ';
     if(dead)text('คุณออกจากเกมแล้ว ดูเงียบ ๆ นะ 👻',P.sub,C.head);
     put('div','','tx',P.list+';background:'+C.wood);
-    text(s.phase==='day'?'หมดเวลาแล้วจะเปิดโหวต':'โหวตแล้ว '+alive.filter(p=>p.voted).length+' คน',P.count,C.count,'dark one');
+    text(s.phase==='day'?'พร้อม '+alive.filter(p=>p.voted).length+'/'+(Math.floor(alive.length/2)+1)+' คน':'โหวตแล้ว '+alive.filter(p=>p.voted).length+' คน',P.count,C.count,'dark one');
   }
   const ph=s.phase,pick=t=>{const v=s.pick===t?null:t;if(night&&v!=null&&v>=0&&ME[s.role])fx([ME[s.role]]);call('pick',{target:v,phase:ph})};
-  if(!dead&&!sleep&&(ph==='night'||ph==='vote'||ph==='confirm'&&s.accused!==s.me)){
-    const list=ph==='confirm'?[[1,'✋ โหวตออก'],[0,'🕊️ ไม่โหวต']]:alive.map(p=>[p.id,p.name+(p.id===s.me?' (คุณ)':'')+(p.voted?' ✓':'')]);
+  if(!dead&&!sleep&&(ph==='night'||ph==='day'||ph==='vote'||ph==='confirm'&&s.accused!==s.me)){
+    const list=ph==='day'?[[1,s.pick===1?'✓ พร้อมแล้ว (แตะเพื่อยกเลิก)':'🗳️ พร้อมโหวต']]:ph==='confirm'?[[1,'✋ โหวตออก'],[0,'🕊️ ไม่โหวต']]:alive.map(p=>[p.id,p.name+(p.id===s.me?' (คุณ)':'')+(p.voted?' ✓':'')]);
     if(ph==='vote')list.push([-1,'🕊️ ไม่โหวต']);
     if(night&&s.role==='cop')list.push([-1,'ไม่ยิงคืนนี้']);
     const g=put('div','','picks'+(list.length>(night?12:4)?' many':''),P.list);
-    list.forEach(([id,label])=>put('button',label,s.pick===id?'on':'','',()=>pick(id),g));
+    list.forEach(([id,label])=>put('button',label,s.pick===id?'on':'',ph==='day'?'grid-column:1/-1':'',()=>pick(id),g));
   }
   text('',P.go,C.red,'timer').dataset.end=s.end;clock();
   if(open){
