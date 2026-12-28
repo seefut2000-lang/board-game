@@ -1,0 +1,42 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>วงจับโกหก</title>
+<style>body{margin:auto;max-width:28rem;padding:1rem;background:#15131d;color:#eee9f5;font:16px/1.6 system-ui}button,input{font:inherit;width:100%;box-sizing:border-box;margin-top:.5rem;padding:.7rem;border-radius:14px;border:1px solid #3a354a;background:#221f2e;color:inherit}button.on{background:#b03a48}.code{font-size:2.6rem;letter-spacing:.5rem;text-align:center;color:#ffd23f}#err{color:#ff8a8a}</style></head>
+<body><h1>🐺 วงจับโกหก</h1><div id="app"></div><p id="err"></p><script>
+const app=document.getElementById('app'),err=document.getElementById('err');
+const ROLE={wolf:'🐺 หมาป่า',seer:'🔮 ผู้หยั่งรู้',doc:'💉 หมอ',vil:'🧑‍🌾 ชาวบ้าน',spy:'🕵️ สายลับ',civ:'🙂 คนใน',cop:'👮 มือปืน',watch:'👀 ยาม',jester:'🤡 ตัวตลก'};
+let token=sessionStorage.t||(sessionStorage.t=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)),code,last,open=false;
+const el=(t,x,f,c)=>{const e=document.createElement(t);e.textContent=x||'';if(f)e.onclick=f;if(c)e.className=c;app.append(e);return e};
+async function call(op,d){
+  try{const r=await fetch('/api',{method:'POST',body:JSON.stringify({op,code,token,...d})}),j=await r.json();
+    if(j.error){err.textContent=j.error;return}
+    err.textContent='';code=j.code;const s=JSON.stringify(j);if(s!==last){last=s;draw(j)}
+  }catch(e){err.textContent='เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'}
+}
+function home(){
+  const n=el('input');n.placeholder='ชื่อเล่น';n.maxLength=16;
+  el('button','สร้างห้อง',()=>call('create',{name:n.value}),'on');
+  const k=el('input');k.placeholder='รหัสห้อง 4 หลัก';k.inputMode='numeric';k.maxLength=4;
+  el('button','เข้าห้องเพื่อน',()=>{code=k.value;call('join',{name:n.value})});
+}
+function draw(s){
+  app.textContent='';el('div',s.code,null,'code');
+  if(s.phase==='lobby'){
+    s.players.forEach(p=>el('div','• '+p.name+(p.id===s.me?' (คุณ)':'')));
+    if(!s.host)return el('p','รอเจ้าของห้องเริ่มเกม');
+    el('button','แวร์วูฟ (4+ คน)',()=>call('game',{game:'wolf'}),s.game==='wolf'?'on':'');
+    el('button','หาสายลับ (3+ คน)',()=>call('game',{game:'spy'}),s.game==='spy'?'on':'');
+    return el('button','เริ่มเกม',()=>call('start'));
+  }
+  if(s.msg)el('p','📢 '+s.msg);
+  if(s.phase==='end'){s.players.forEach(p=>el('div',p.name+' — '+(ROLE[p.role]||'-')));if(s.host)el('button','เล่นอีกรอบ',()=>call('lobby'),'on');return}
+  const secret=()=>open?ROLE[s.role]+(s.info?' · '+s.info:''):'แตะเพื่อดูบทบาทลับ';
+  const b=el('button',secret(),()=>{open=!open;b.textContent=secret()});
+  const night=s.phase==='night',dead=s.players[s.me].dead;
+  el('h2',night?'🌙 คืนที่ '+s.n:'☀️ คุยแล้วโหวต');
+  if(dead)el('p','คุณออกแล้ว 👻');
+  else if(night&&(['vil','jester'].includes(s.role)||(s.role==='cop'&&s.shot)))el('p','หลับตารอเช้า…');
+  else s.players.filter(p=>!p.dead).forEach(p=>el('button',p.name,()=>call('pick',{target:s.pick===p.id?null:p.id}),s.pick===p.id?'on':''));
+  if(!night)el('p','โหวตแล้ว '+s.players.filter(p=>p.voted).length+' คน');
+  if(s.host)el('button',night?'จบกลางคืน':'ปิดโหวต',()=>call('next'));
+}
+home();setInterval(()=>last&&call('state'),1500);
+</script></body></html>
