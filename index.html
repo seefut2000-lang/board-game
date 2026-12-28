@@ -170,6 +170,21 @@ let token=store.t||(store.t=Math.random().toString(36).slice(2)+Math.random().to
 function el(tag,text,cls,fn,parent=app){
   const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;if(fn)e.onclick=fn;parent.append(e);return e;
 }
+const seat={
+  get(){try{return JSON.parse(localStorage.seat)}catch(e){return null}},
+  set(){try{localStorage.seat=JSON.stringify({t:token,c:code})}catch(e){}},
+  drop(){try{if(seat.get()?.t===token)delete localStorage.seat}catch(e){}}
+};
+function rejoin(){const v=seat.get();if(!v)return;token=store.t=v.t;code=v.c;call('state')}
+function rolesPop(s){
+  const box=pop('บทบาทในแวร์วูฟ');box.parentNode.dataset.roles=1;
+  ['jester','cop','watch'].forEach(k=>{
+    const b=el('button',ROLE[k][0]+' '+ROLE[k][1]+(s.opt[k]?' : เปิด':' : ปิด'),s.opt[k]?'on':'',()=>call('role',{role:k,on:!s.opt[k]}),box);
+    b.disabled=!s.host;b.ariaPressed=s.opt[k];
+  });
+  el('p','บทที่เปิดจะเข้าเกมเมื่อคนมากพอ ส่วนที่เหลือเป็นชาวบ้าน','',null,box);
+  el('button','ปิดหน้าต่าง','',closePop,box);
+}
 function reset(){delete store.c;code=last=seen=fxSeen=undefined;document.querySelectorAll('.fx,.cut,.sumbtn').forEach(e=>e.remove());open=false;err.textContent='';closePop();home()}
 const KICKED='คุณถูกเตะออกจากห้อง';
 const closePop=()=>document.querySelector('.pop')?.remove();
@@ -195,11 +210,11 @@ async function call(op,d){
   try{
     const res=await fetch('/api',{method:'POST',body:JSON.stringify({op,code,token,...d})}),j=await res.json();
     if(j.error){
-      if(j.error===KICKED){reset();el('button','ตกลง','',closePop,pop(KICKED));return}
-      if(op==='state'&&['ไม่พบห้อง','เข้าห้องนี้ไม่ได้'].includes(j.error))reset();
+      if(j.error===KICKED){seat.drop();reset();el('button','ตกลง','',closePop,pop(KICKED));return}
+      if(op==='state'&&['ไม่พบห้อง','เข้าห้องนี้ไม่ได้'].includes(j.error)){seat.drop();reset();el('button','ตกลง','',closePop,pop(j.error));return}
       err.textContent=j.error;return;
     }
-    err.textContent='';code=store.c=j.code;
+    err.textContent='';code=store.c=j.code;seat.set();
     if(j.now)skew=j.now-Date.now();const s=JSON.stringify({...j,now:0});if(s!==last){last=s;draw(j)}
   }catch(e){err.textContent='เชื่อมต่อไม่ได้ ลองรอสักครู่แล้วกดใหม่'}
 }
@@ -214,6 +229,8 @@ function home(){
   const k=field('รหัส 4 หลัก',4,'left:25.98%;top:71.55%;width:42.58%;height:5.15%;background:#412b1c');k.inputMode='numeric';
   put(el('button','','',()=>{code=k.value;call('join',{name:n.value})},scene),'left:25.78%;top:79.69%;width:48.54%;height:6.19%').ariaLabel='เข้าห้องเพื่อน';
   [[88.4,11,20],[90.8,36,13],[84.6,91,12]].forEach(([x,y,w])=>put(el('i','','glow',null,scene),'left:'+x+'%;top:'+y+'%;width:'+w+'%'));
+  document.querySelector('.sumbtn')?.remove();
+  if(seat.get()&&!code)el('button','↩️ กลับเข้าเกมเดิม (ห้อง '+seat.get().c+')','sumbtn',rejoin,document.body);
   [[22,10],[77,27],[9,30],[93,62],[24,88],[72,93],[31,22]].forEach(([x,y],i)=>put(el('i','','fly',null,scene),'left:'+x+'%;top:'+y+'%;animation-delay:-'+i+'s'));
 }
 function tiles(list,make){const g=el('div','','grid');list.forEach(p=>make(p,g))}
@@ -273,7 +290,8 @@ function play(s){
     text('คืนที่ '+s.n+' (ห้อง '+s.code+')',P.sign,C.sign,'dark sign');
     if(s.msg)text('📢 '+s.msg,P.news,'#000a','news');
     if(!open)put('button','🔒 แตะเพื่อดูบทลับ','back t',P.card,toggle);
-    if(dead||!sleep)text(dead?'คุณออกจากเกมแล้ว 👻':'เลือก 1 คน',P.ban,C.ban,'dark');
+    const packs=!open?[]:s.players.filter(p=>p.id!==s.me&&p.bite!==undefined).map(p=>p.name+': '+(p.bite===null?'ยังไม่เลือก':s.players[p.bite].name));
+    if(dead||!sleep)text(dead?'คุณออกจากเกมแล้ว 👻':packs.length?'🐺 '+packs.join(', '):'เลือก 1 คน',P.ban,C.ban,'dark one').title=packs.join(', ');
   }else{
     text('📢 '+(s.msg||'เริ่มคุยกันได้เลย'),P.news,C.news,'dark');
     text(({day:'ช่วงพูดคุย',vote:'ช่วงโหวต',defense:'ช่วงแก้ตัว',confirm:'ยืนยันโหวต'})[s.phase]+' (ห้อง '+s.code+')',P.head,C.head,'one');
@@ -284,7 +302,7 @@ function play(s){
   }
   const ph=s.phase,pick=t=>{const v=s.pick===t?null:t;if(night&&v!=null&&v>=0&&ME[s.role])fx([ME[s.role]]);call('pick',{target:v,phase:ph})};
   if(!dead&&!sleep&&(ph==='night'||ph==='day'||ph==='vote'||ph==='confirm'&&s.accused!==s.me)){
-    const list=ph==='day'?[[1,s.pick===1?'✓ พร้อมแล้ว (แตะเพื่อยกเลิก)':'🗳️ พร้อมโหวต']]:ph==='confirm'?[[1,'✋ โหวตออก'],[0,'🕊️ ไม่โหวต']]:alive.map(p=>[p.id,(p.voted?'✓ ':'')+(p.id===s.me?'(คุณ) ':'')+p.name]);
+    const list=ph==='day'?[[1,s.pick===1?'✓ พร้อมแล้ว (แตะเพื่อยกเลิก)':'🗳️ พร้อมโหวต']]:ph==='confirm'?[[1,'✋ โหวตออก'],[0,'🕊️ ไม่โหวต']]:alive.map(p=>[p.id,(open&&s.players.some(w=>w.id!==s.me&&w.bite===p.id)?'🐺 ':'')+(p.voted?'✓ ':'')+(p.id===s.me?'(คุณ) ':'')+p.name]);
     if(ph==='vote')list.push([-1,'🕊️ ไม่โหวต']);
     if(night&&s.role==='cop')list.push([-1,'ไม่ยิงคืนนี้']);
     const g=put('div','','picks'+(list.length>(night?12:4)?' many':''),P.list);
@@ -356,7 +374,12 @@ function draw(s){
   const k=document.querySelector('.pop')?.dataset.key;
   if(!['lobby','end'].includes(s.phase)||k&&!s.players.some(p=>p.key==k))closePop();
   document.body.className=s.phase==='day'?'day':'';
-  if(s.phase==='lobby')return lobby(s);
+  const roles=document.querySelector('.pop')?.dataset.roles;
+  if(roles){if(s.phase==='lobby')rolesPop(s);else closePop()}
+  if(s.phase==='lobby'){
+    if(s.game==='wolf')el('button','⚙️ บทบาท','sumbtn',()=>rolesPop({...s}),document.body);
+    return lobby(s);
+  }
   if(s.phase!=='end')return play(s);
   if(s.msg)el('p','📢 '+s.msg,'news');
   if(s.phase==='end'){
