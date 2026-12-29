@@ -88,8 +88,9 @@ body.home{--ink:#fbeecb;background:#2b180f}
 .scene .picks button{font-size:15px}.scene .t{font-size:max(13px,1.6cqw)}.scene .one{font-size:max(11px,1.35cqw)}
 .play.night .scene .sign{left:40%!important;top:-16%!important;width:20%!important}
 .play.night .scene .news{left:30%!important;top:-30%!important;width:40%!important}}
-.cut{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:#14101c;color:#fbeecb;overflow:hidden;cursor:pointer;animation:cut 4s forwards}
-.cut img{width:100%;max-height:82vh;object-fit:contain;animation:zoom 4s ease-out forwards}
+.cut{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:#14101c;color:#fbeecb;overflow:hidden;cursor:pointer;animation:cutin .5s}
+@keyframes cutin{from{opacity:0}}
+.cut video{width:100%;max-height:82vh;object-fit:contain}
 .cut p{margin:0 1rem;text-align:center;font-size:1.2rem;font-weight:400}
 @keyframes cut{0%{opacity:0}10%,88%{opacity:1}100%{opacity:0}}
 @keyframes zoom{to{transform:scale(1.04)}}
@@ -348,15 +349,21 @@ function clock(){
   });
 }
 setInterval(clock,250);
+let after;
 function cut(s){
   const changed=seen&&seen!==s.phase&&CUT[s.phase];
-  if(seen!==s.phase){seen=s.phase;open=false;document.querySelector('.cut')?.remove()}
+  if(seen!==s.phase){seen=s.phase;open=false;document.querySelector('.cut')?.end()}
   if(!changed)return;
-  const box=el('div','','cut',()=>box.remove(),document.body),i=el('img','','',null,box);
-  i.src=CUT[s.phase];i.alt=s.phase==='day'?'ประชุมเช้า หาคนโกหก':'กลางคืน เข้านอนในเต็นท์';
+  const box=el('div','','cut',null,document.body),v=el('video','','',null,box);
+  box.end=()=>{clearTimeout(cutTimer);box.remove();const a=after;after=null;a?.()};
+  box.onclick=box.end;v.onended=box.end;
+  v.onerror=()=>{clearTimeout(cutTimer);cutTimer=setTimeout(box.end,4000)};
+  v.poster=CUT[s.phase];v.src='/'+s.phase+'.mp4';v.playsInline=true;
+  v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
+  v.ariaLabel=s.phase==='day'?'ประชุมเช้า หาคนโกหก':'กลางคืน เข้านอนในเต็นท์';
   if(s.msg)el('p','📢 '+s.msg,'',null,box);
   el('p','แตะเพื่อข้าม','dim',null,box);
-  clearTimeout(cutTimer);cutTimer=setTimeout(()=>box.remove(),4000);
+  clearTimeout(cutTimer);cutTimer=setTimeout(box.end,12000);
 }
 function draw(s){
   const cutting=seen&&seen!==s.phase&&CUT[s.phase];
@@ -364,7 +371,7 @@ function draw(s){
   if(fxSeen!==undefined&&s.fx.id>fxSeen){
     const list=[...s.fx.list],d=s.log.find(x=>x.n===s.fx.sum);
     if(d)list.push(['sum','สรุปวันที่ '+d.n,d.lines]);
-    setTimeout(()=>fx(list),cutting?4000:0);
+    if(cutting)after=()=>fx(list);else fx(list);
   }
   fxSeen=s.fx.id;
   document.querySelector('.sumbtn')?.remove();
