@@ -142,5 +142,12 @@ http.createServer((req,res)=>{
     req.on('end',()=>{let s=200,o;try{o=api(JSON.parse(b))}catch(e){s=400;o={error:e.message}}res.writeHead(s,{'content-type':'application/json'});res.end(JSON.stringify(o))});
     return;
   }
+  if(req.url==='/day.mp4'||req.url==='/night.mp4'){
+    let file;try{file=fs.readFileSync(path.join(__dirname,req.url.slice(1)))}catch(e){res.writeHead(404);return res.end()}
+    const m=/bytes=(\d+)-(\d*)/.exec(req.headers.range||''),from=m?+m[1]:0,to=m&&m[2]?Math.min(+m[2],file.length-1):file.length-1;
+    if(from>to){res.writeHead(416);return res.end()}
+    res.writeHead(m?206:200,{'content-type':'video/mp4','accept-ranges':'bytes','content-length':to-from+1,...(m&&{'content-range':`bytes ${from}-${to}/${file.length}`})});
+    return res.end(file.subarray(from,to+1));
+  }
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(fs.readFileSync(path.join(__dirname,'index.html')));
 }).listen(process.env.PORT||3000);
