@@ -906,7 +906,7 @@ function endBoard(s,parent,flip){
   const good=s.msg.includes('หนูชาวบ้านชนะ'),w=el('div','','eboard',null,parent);
   el('img','','ebg',null,w).src=HD.gone;
   el('h2','✨ เฉลยบทบาท 🧀','',null,w);
-  const list=s.players.filter(p=>p.role).sort((a,b)=>(a.role==='thief')-(b.role==='thief'));
+  const list=s.players.filter(p=>p.top);
   const row=el('div','','ecards'+(list.length>6?' many':list.length>4?' mid':''),null,w);
   list.forEach((p,i)=>{
     const c=el('div','','ec '+p.role+(flip?' flip':''),null,row);
@@ -924,8 +924,8 @@ function cheeseEnd(s){
   document.body.className='home cplay';
   const good=s.msg.includes('หนูชาวบ้านชนะ'),w=el('div','','cend');document.body.classList.add(good?'vwin':'twin');el('img','','bg',null,w).src=HD.end;
   el('div',good?'✨ ฝ่ายหนูชาวบ้านชนะ! ✨':'🦹 ฝ่ายโจรชนะ!','ban'+(good?'':' bad'),null,w);
-  const row=el('div','','cards'+(s.players.length>5?' many':''),null,w);
-  s.players.filter(p=>p.role).forEach((p,i)=>{
+  const row=el('div','','cards'+(s.players.filter(p=>p.top).length>5?' many':''),null,w);
+  s.players.filter(p=>p.top).forEach((p,i)=>{
     const c=el('div','','rc '+p.role,null,row);c.style.animationDelay=i*.12+'s';
     el('b',(ROLE[p.role]||['',p.role])[1],'',null,c);sprite(p.role,(good?p.role==='mouse':p.role!=='mouse')?'cheer':'lose',el('div','','stage2',null,c));
     el('span',p.name+(p.id===s.me?' (คุณ)':''),'',null,c);
@@ -952,7 +952,7 @@ function dawnFx(){
 }
 function revealFx(s){
   const o=layer('end-ov'),good=s.msg.includes('หนูชาวบ้านชนะ');
-  const w=endBoard(s,o,true),total=1.6+s.players.filter(p=>p.role).length*.7+.8;
+  const w=endBoard(s,o,true),total=1.6+s.players.filter(p=>p.top).length*.7+.8;
   w.querySelector('.eribbon').style.animation=`cardin .5s ${total}s both`;
   el('button','ดูสรุป','again',()=>o.remove(),el('div','','ebar',null,w));
   [392,523,659,784,1047].forEach((f,i)=>snd(f,.35,'square',.08,f,total+i*.14));
@@ -980,7 +980,7 @@ function draw(s){
     if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('หมาป่าชนะ'))list.push(['wolfwin','หมาป่าชนะ!']);
     if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('ชาวบ้านชนะ'))list.push(['villwin','ชาวบ้านชนะ!']);
     if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('เป็นคนบ้า'))list.push(['jesterwin','คนบ้าชนะ!']);
-    if(d)list.push(['sum','สรุปวันที่ '+d.n,d.lines]);
+    if(d)list.push(['sum',s.game==='cheese'?'สรุปเกม':'สรุปวันที่ '+d.n,d.lines]);
     if(cutting)after=()=>fx(list);else fx(list);
   }
   fxSeen=s.fx.id;
@@ -988,7 +988,7 @@ function draw(s){
   if(checked!==undefined&&c&&c.k!==checked)fx([[c.good?'good':'bad',c.name+(c.good?' เป็นคนดี':' บทไม่ดี!')]]);
   checked=c?c.k:0;
   document.querySelector('.sumbtn')?.remove();
-  if(s.log.length&&s.phase!=='lobby')el('button','📜 สรุป','sumbtn',()=>fx(s.log.map(d=>['sum','สรุปวันที่ '+d.n,d.lines])),document.body);
+  if(s.log.length&&s.phase!=='lobby')el('button','📜 สรุป','sumbtn',()=>fx(s.log.map(d=>['sum',s.game==='cheese'?'สรุปเกม':'สรุปวันที่ '+d.n,d.lines])),document.body);
   app.textContent='';
   // ปิดหน้าต่างเมื่อเกมเริ่ม หรือคนที่เลือกไว้ออกจากห้องแล้ว
   const k=document.querySelector('.pop')?.dataset.key;
