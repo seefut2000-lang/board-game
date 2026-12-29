@@ -349,7 +349,7 @@ body.day .prefs button{background:#252a57;color:#f4f1ff;border-color:#444b86}
 .mlobby .slots>div{display:flex;align-items:center;gap:.4cqw;min-width:0;padding:.3cqw .5cqw;border:.2cqw solid #c99a4e;border-radius:.8cqw;background:linear-gradient(#7d4a25,#56301a);box-shadow:inset 0 0 0 .2cqw #3b2113,0 .2cqw .5cqw #0007;cursor:pointer}
 .mlobby .slots>div.me{grid-column:span 2;border-color:#ffd978;box-shadow:0 0 1cqw #ffc94d88;font-size:1.3cqw}
 .mlobby .slots>div.wait{flex-direction:column;justify-content:center;border-style:dashed;color:#d3b68a;cursor:default}
-.mlobby .slots i{font-style:normal;font-size:2.2cqw}.mlobby .slots .me i{font-size:3.4cqw;border:.2cqw solid #ffd978;border-radius:50%;padding:0 .4cqw;background:#35506e}.mlobby .slots .wait i{opacity:.35;filter:grayscale(1)}
+.mlobby .slots i{font-style:normal;font-size:2.2cqw}.mlobby .slots .me i{font-size:3.4cqw;border:.2cqw solid #ffd978;border-radius:50%;padding:0 .4cqw;background-color:#35506e}.mlobby .slots .wait i{opacity:.35;filter:grayscale(1)}
 .mlobby .slots span{min-width:0;overflow:hidden;white-space:nowrap}.mlobby .slots b{display:block;overflow:hidden;text-overflow:ellipsis}.mlobby .slots small{color:#a6e58a}
 .mlobby .rules{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;box-sizing:border-box;padding:.9cqw .5cqw .3cqw;border:.3cqw solid #c99a4e;border-radius:1cqw;background:linear-gradient(#68391c,#46240f);box-shadow:inset 0 0 0 .3cqw #2a160a,inset 0 0 0 .4cqw #c99a4e77;color:#fbeecb;font-size:1.05cqw;line-height:1.2}
 .mlobby .rules h3{position:absolute;top:-1.2cqw;margin:0;padding:.1cqw 1.8cqw;font-size:1.3cqw;background:#5a3018;border:.2cqw solid #c99a4e;clip-path:polygon(1cqw 0,calc(100% - 1cqw) 0,100% 50%,calc(100% - 1cqw) 100%,1cqw 100%,0 50%)}
@@ -563,7 +563,7 @@ function cheeseLobby(s){
     el('b',p.name+(me?' (คุณ)':'')+(p.id===0?' 👑':''),'',null,t);el('small','🟢 พร้อม','',null,t);
   });
   for(let i=s.players.length;i<8;i++){const c=el('div','','wait',null,list);el('i','🐭','',null,c);el('span','+ รอผู้เล่น…','',null,c)}
-  const rules=box('div','','rules',405,501,535,102);
+  const rules=box('div','','rules',405,508,535,98);
   el('h3','กติกา & โหมดการเล่น','',null,rules);
   const time=el('div','','clockrow',null,rules);
   el('span','⏱️ เวลาปรึกษา:','',null,time);
@@ -919,12 +919,17 @@ function endBoard(s,parent,flip){
 }
 function cheeseEnd(s){
   document.body.className='home cplay';
-  document.body.classList.add(s.msg.includes('หนูชาวบ้านชนะ')?'vwin':'twin');
-  const w=endBoard(s);
-  el('p',s.msg,'why',null,w);
-  const bar=el('div','','ebar',null,w);
-  el('button','← กลับ','home',reset,bar);
-  const again=el('button',s.host?'▶ เล่นอีกรอบ!':'รอเจ้าของห้อง…','again',()=>call('lobby'),bar);again.disabled=!s.host;
+  const good=s.msg.includes('หนูชาวบ้านชนะ'),w=el('div','','cend');document.body.classList.add(good?'vwin':'twin');el('img','','bg',null,w).src=HD.end;
+  el('div',good?'✨ ฝ่ายหนูชาวบ้านชนะ! ✨':'🦹 ฝ่ายโจรชนะ!','ban'+(good?'':' bad'),null,w);
+  const row=el('div','','cards'+(s.players.length>5?' many':''),null,w);
+  s.players.filter(p=>p.role).forEach((p,i)=>{
+    const c=el('div','','rc '+p.role,null,row);c.style.animationDelay=i*.12+'s';
+    el('b',(ROLE[p.role]||['',p.role])[1],'',null,c);sprite(p.role,(good?p.role==='mouse':p.role!=='mouse')?'cheer':'lose',el('div','','stage2',null,c));
+    el('span',p.name+(p.id===s.me?' (คุณ)':''),'',null,c);
+  });
+  el('div',s.msg,'why',null,w);
+  el('button','🏠 กลับหน้าหลัก','home',reset,w);
+  const again=el('button',s.host?'▶ เล่นอีกรอบ!':'รอเจ้าของห้อง…','again',()=>call('lobby'),w);again.disabled=!s.host;
 }
 function stealFx(){
   if(last&&JSON.parse(last).role==='thief')return artPop('steal','ซ่อนชีสแล้วกลับไปนอน');
