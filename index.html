@@ -924,8 +924,8 @@ function cheeseEnd(s){
   document.body.className='home cplay';
   const good=s.msg.includes('หนูชาวบ้านชนะ'),w=el('div','','cend');document.body.classList.add(good?'vwin':'twin');el('img','','bg',null,w).src=HD.end;
   el('div',good?'✨ ฝ่ายหนูชาวบ้านชนะ! ✨':'🦹 ฝ่ายโจรชนะ!','ban'+(good?'':' bad'),null,w);
-  const row=el('div','','cards'+(s.players.filter(p=>p.top).length>5?' many':''),null,w);
-  s.players.filter(p=>p.top).forEach((p,i)=>{
+  const row=el('div','','cards'+(s.players.length>5?' many':''),null,w);
+  s.players.filter(p=>p.role).forEach((p,i)=>{
     const c=el('div','','rc '+p.role,null,row);c.style.animationDelay=i*.12+'s';
     el('b',(ROLE[p.role]||['',p.role])[1],'',null,c);sprite(p.role,(good?p.role==='mouse':p.role!=='mouse')?'cheer':'lose',el('div','','stage2',null,c));
     el('span',p.name+(p.id===s.me?' (คุณ)':''),'',null,c);
