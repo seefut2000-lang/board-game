@@ -90,6 +90,7 @@ body.home{--ink:#fbeecb;background:#2b180f}
 .play.night .scene .news{left:30%!important;top:-30%!important;width:40%!important}}
 .cut{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:#14101c;color:#fbeecb;overflow:hidden;cursor:pointer;animation:cutin .5s}
 @keyframes cutin{from{opacity:0}}
+.fx video{max-width:100%;max-height:80vh;min-height:0}
 .cut video{width:100%;max-height:82vh;object-fit:contain}
 .cut p{margin:0 1rem;text-align:center;font-size:1.2rem;font-weight:400}
 @keyframes cut{0%{opacity:0}10%,88%{opacity:1}100%{opacity:0}}
@@ -336,11 +337,13 @@ function fx(list){queue.push(...list);if(!document.querySelector('.fx'))nextFx()
 function nextFx(){
   const e=queue.shift();if(!e)return;
   const [type,msg,lines]=e,box=el('div','','fx '+type,null,document.body);
-  el('b',FX[type],'',null,box);el('p',msg,'',null,box);
+  const v=type==='wolfwin'?el('video','','',null,box):null;
+  if(!v)el('b',FX[type],'',null,box);el('p',msg,'',null,box);
   (lines||[]).forEach(t=>el('div',t,'',null,box));
   el('small','แตะเพื่อปิด','',null,box);
   let done=false;const close=()=>{if(done)return;done=true;box.remove();nextFx()};
-  box.onclick=close;setTimeout(close,type==='sum'?8000:2400);
+  box.onclick=close;setTimeout(close,v?12000:type==='sum'?8000:2400);
+  if(v){v.src='/wolfwin.mp4';v.playsInline=true;v.onended=close;v.onerror=close;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 }
 function clock(){
   document.querySelectorAll('.timer').forEach(e=>{
@@ -370,6 +373,7 @@ function draw(s){
   cut(s);
   if(fxSeen!==undefined&&s.fx.id>fxSeen){
     const list=[...s.fx.list],d=s.log.find(x=>x.n===s.fx.sum);
+    if(s.phase==='end'&&s.msg.includes('หมาป่าชนะ'))list.push(['wolfwin','หมาป่าชนะ!']);
     if(d)list.push(['sum','สรุปวันที่ '+d.n,d.lines]);
     if(cutting)after=()=>fx(list);else fx(list);
   }
