@@ -103,7 +103,7 @@ function api(q){
   if(q.op==='create'){
     if(rooms.size>200)fail('ห้องเต็ม');
     let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
-    rooms.set(code,r={code,host:0,game:'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set(),opt:{jester:true,cop:true,watch:true}});
+    rooms.set(code,r={code,host:0,game:q.game==='spy'?'spy':'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set(),opt:{jester:true,cop:true,watch:true}});
   }else r=rooms.get(String(q.code))||fail('ไม่พบห้อง');
   r.seen=Date.now();
   let p=r.players.find(x=>x.token===token);
