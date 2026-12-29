@@ -266,6 +266,32 @@ body.home.cplay{background:linear-gradient(#1b1008cc,#1b1008ee),center/cover fix
 .mc .wait .timer{margin:0;font-size:2cqw;color:#ffd45e}.mc .track{width:100%;height:.8cqw;background:#2a180e;border-radius:1cqw;overflow:hidden}
 .mc .bar2{display:block;height:100%;background:linear-gradient(90deg,#ff9d2e,#ffe27a);animation:drain linear both}
 @keyframes drain{from{width:100%}to{width:0}}
+.ov{position:fixed;inset:0;z-index:60;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;color:#fff3cf;text-align:center;pointer-events:none;animation:fade .3s}
+.ov i{font-style:normal}.ov>b{font-size:clamp(1.6rem,6vmin,3rem);text-shadow:0 3px 12px #000;animation:pop .6s .3s backwards;z-index:2}
+.steal-ov{background:#000a}.steal-ov .loot{font-size:22vmin;animation:loot 1.8s forwards}
+.steal-ov .paw{position:absolute;font-size:24vmin;animation:paw 1.8s forwards;filter:brightness(0) drop-shadow(0 0 8px #ffd45e)}
+.ov .dust{position:absolute;left:50%;top:50%;width:6vmin;height:6vmin;border-radius:50%;background:#d8c3a0aa;opacity:0;animation:spray .9s forwards}
+.poke-ov{background:#240b10f2;animation:quake .25s 1s 4}.poke-ov .big{font-size:28vmin}
+.poke-ov .hand{position:absolute;left:12%;top:36%;font-size:18vmin;animation:poke .5s .2s 4 both}
+.dawn-ov{background:#10163a;animation:sky 3.2s forwards}.dawn-ov i{position:absolute;font-size:22vmin}
+.dawn-ov .moon{left:65%;top:12%;animation:set 2.2s forwards}.dawn-ov .sun{left:18%;top:100%;animation:rise 2.6s .4s forwards}
+.end-ov{background:radial-gradient(#5a3318,#140b05);pointer-events:auto;padding:1rem}.end-ov h2{margin:0}
+.flips{display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem;max-width:40rem}
+.fc{width:5.5rem;perspective:600px}.fc>div{position:relative;height:7rem;transform-style:preserve-3d;animation:turn .7s forwards}
+.fc .front,.fc .rear{position:absolute;inset:0;border:3px solid #e8c06a;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;background:#3b3f78;font-size:2rem}
+.fc .rear{transform:rotateY(180deg);background:#8a552c}.fc .rear span{font-size:.75rem}.fc.thief .rear{background:#8c1f2b;box-shadow:0 0 30px 8px #ff4a4a}
+.fc strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}
+.end-ov>.winner{color:#ffd45e}.end-ov .close{width:auto;z-index:3;background:#7a2222;border-color:#ffd47a}
+.end-ov .rain{position:absolute;top:-10%;font-size:1.6rem;pointer-events:none;animation:rain 2.6s linear 2 both}
+.end-ov .fire{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffd45e;filter:hue-rotate(var(--h));opacity:0;pointer-events:none;animation:spray 1.2s 3}
+@keyframes fade{from{opacity:0}}@keyframes turn{to{transform:rotateY(180deg)}}
+@keyframes loot{45%{transform:scale(1.2)}100%{transform:translate(60vw,-50vh) rotate(500deg) scale(.2);opacity:0}}
+@keyframes paw{0%{transform:translate(70vw,-40vh)}45%{transform:translate(4vmin,-4vmin)}100%{transform:translate(70vw,-55vh)}}
+@keyframes spray{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-22vmin) scale(1.6)}}
+@keyframes poke{50%{transform:translateX(12vmin)}}
+@keyframes sky{45%{background:#d9725a}80%{background:#8fd0f2;opacity:1}100%{background:#8fd0f2;opacity:0}}
+@keyframes set{to{translate:0 90vh;opacity:0}}@keyframes rise{to{top:18%}}
+@keyframes rain{to{translate:0 120vh;rotate:540deg}}
 </style></head>
 <body><main><header><h1>วงจับโกหก</h1><div class="orb"></div></header><div id="app"></div><div id="err" role="alert"></div></main>
 <script>
@@ -489,13 +515,13 @@ function cheeseRoll(s){
     if(!die.isConnected)return;
     const left=rollEnd-Date.now();
     if(left<=0){
-      die.src=DICE[d-1];die.classList.replace('rolling','land');mark.style.left=(770+(d-1)*30.6)/13.44+'%';
+      snd(120,.25,'triangle',.3,50);snd(880,.4,'sine',.15,1320,.1);die.src=DICE[d-1];die.classList.replace('rolling','land');mark.style.left=(770+(d-1)*30.6)/13.44+'%';
       [title.textContent,sub.textContent]=final;go.disabled=done;
       box('i','','flash',771,262,128,128);
       for(let i=0;i<12;i++)box('i','✦','spark',820,310,30,30).style.rotate=i*30+'deg';
       return;
     }
-    n=(n+1+Math.floor(Math.random()*5))%6;
+    n=(n+1+Math.floor(Math.random()*5))%6;snd(220+Math.random()*200,.05,'square',.12,90);
     die.src=DICE[n];mark.style.left=(770+n*30.6)/13.44+'%';
     die.style.transform=`translate(${(Math.random()-.5)*left/90}%,${-Math.random()*left/70}%) rotate(${(Math.random()-.5)*left/12}deg)`;
     setTimeout(spin,60+240*(1-left/2800)**3);
@@ -698,7 +724,69 @@ function cut(s){
   el('p','แตะเพื่อข้าม','dim',null,box);
   clearTimeout(cutTimer);cutTimer=setTimeout(box.end,pref.novideo?4000:12000);
 }
+let prevW,actx;
+addEventListener('pointerdown',()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}});
+function snd(f,dur=.1,type='sine',vol=.15,to=f,wait=0){
+  if(!actx||pref.mute)return;
+  const t=actx.currentTime+wait,o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur);
+}
+// เสียงกรนและติ๊กต้องดังเหมือนกันทุกเครื่อง ไม่งั้นเดาได้ว่าใครตื่น
+let beat=0;
+setInterval(()=>{
+  const s=prevW;if(!s||['lobby','end'].includes(s.phase))return;
+  const left=Math.ceil((s.end-Date.now()-skew)/1000);beat++;
+  if(left>0&&left<=5)snd(left%2?900:700,.06,'square',.08);
+  else if(s.phase==='night'&&beat%4===0){snd(70,.9,'sawtooth',.05,110);snd(160,.8,'sine',.04,90,1.1)}
+},1000);
+const layer=(cls,ms)=>{const e=el('div','','ov '+cls,null,document.body);if(ms)setTimeout(()=>e.remove(),ms);return e};
+const bit=(box,text,cls,css='')=>{const e=el('i',text,cls,null,box);e.style.cssText=css;return e};
+function stealFx(){
+  const o=layer('steal-ov',2600);
+  bit(o,'🧀','loot');bit(o,'🐾','paw');
+  for(let i=0;i<14;i++)bit(o,'','dust',`--a:${i*26}deg;animation-delay:${.9+i%3*.08}s`);
+  el('b','ชีสหายไปแล้ว!','',null,o);
+}
+function pokeFx(){
+  const o=layer('poke-ov',2500);
+  bit(o,'🐭','big');bit(o,'👉','hand');el('b','🤝 คุณเป็นลูกสมุนแล้ว','',null,o);el('span','ช่วยโจรให้รอด ห้ามให้ใครรู้','',null,o);
+}
+function dawnFx(){
+  const o=layer('dawn-ov',3200);
+  bit(o,'🌙','moon');bit(o,'☀️','sun');el('b','เช้าแล้ว! ใครขโมยชีส?','',null,o);
+  [523,659,784,1047].forEach((f,i)=>snd(f,.3,'triangle',.12,f,1+i*.16));
+}
+function revealFx(s){
+  const o=layer('end-ov'),good=s.msg.includes('หนูชาวบ้านชนะ');
+  el('h2','เฉลยบทบาท','',null,o);
+  const row=el('div','','flips',null,o),list=s.players.filter(p=>p.role).sort((a,b)=>(a.role==='thief')-(b.role==='thief'));
+  list.forEach((p,i)=>{
+    const at=.8+i*.7+(p.role==='thief'?.8:0),c=el('div','','fc '+p.role,null,row),inner=el('div','','',null,c);
+    inner.style.animationDelay=at+'s';el('div','❓','front',null,inner);
+    const b=el('div','','rear',null,inner);el('i',p.role==='thief'?'🦹':p.role==='henchman'?'🤝':'🐭','',null,b);el('span',(ROLE[p.role]||['',p.role])[1],'',null,b);
+    el('strong',p.name,'',null,c);snd(300,.15,'triangle',.12,600,at);
+  });
+  const total=1.6+list.length*.7+.8;
+  el('b',good?'🎉 หนูชาวบ้านชนะ!':'🦹 โจรชนะ!','winner',null,o).style.animationDelay=total+'s';
+  el('button','ดูสรุป','close',()=>o.remove(),o);
+  [392,523,659,784,1047].forEach((f,i)=>snd(f,.35,'square',.08,f,total+i*.14));
+  for(let i=0;i<36;i++)bit(o,i%3?'🧀':'✨','rain',`left:${(i*29)%100}%;animation-delay:${total+(i%12)*.22}s`);
+  for(let k=0;k<4;k++)for(let i=0;i<12;i++)bit(o,'','fire',`left:${[18,80,35,66][k]}%;top:${[20,16,70,72][k]}%;--a:${i*30}deg;--h:${k*80}deg;animation-delay:${total+k*.45}s`);
+}
+function wow(s){
+  const o=prevW;prevW=s;
+  if(s.phase!=='end')document.querySelector('.end-ov')?.remove();
+  if(!o||o.code!==s.code)return;
+  if(s.phase==='night'&&o.phase==='night'&&o.step===s.step&&s.awake&&s.gone&&o.gone===false)stealFx();
+  if(o.phase==='night'&&s.phase==='day'){
+    if(s.role==='henchman'&&o.role!=='henchman'){pokeFx();setTimeout(dawnFx,2500)}else dawnFx();
+  }
+  if(s.phase==='end'&&o.phase!=='end')revealFx(s);
+}
 function draw(s){
+  if(s.game==='cheese')wow(s);else prevW=null;
   document.querySelector('.backbtn')?.remove();
   document.body.dataset.game=s.game;
   const cutting=s.game!=='cheese'&&seen&&seen!==s.phase&&CUT[s.phase];
