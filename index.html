@@ -968,9 +968,9 @@ function draw(s){
   cut(s);
   if(fxSeen!==undefined&&s.fx.id>fxSeen){
     const list=[...s.fx.list],d=s.log.find(x=>x.n===s.fx.sum);
-    if(s.phase==='end'&&s.msg.includes('หมาป่าชนะ'))list.push(['wolfwin','หมาป่าชนะ!']);
-    if(s.phase==='end'&&s.msg.includes('ชาวบ้านชนะ'))list.push(['villwin','ชาวบ้านชนะ!']);
-    if(s.phase==='end'&&s.msg.includes('เป็นคนบ้า'))list.push(['jesterwin','คนบ้าชนะ!']);
+    if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('หมาป่าชนะ'))list.push(['wolfwin','หมาป่าชนะ!']);
+    if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('ชาวบ้านชนะ'))list.push(['villwin','ชาวบ้านชนะ!']);
+    if(s.game==='wolf'&&s.phase==='end'&&s.msg.includes('เป็นคนบ้า'))list.push(['jesterwin','คนบ้าชนะ!']);
     if(d)list.push(['sum','สรุปวันที่ '+d.n,d.lines]);
     if(cutting)after=()=>fx(list);else fx(list);
   }
