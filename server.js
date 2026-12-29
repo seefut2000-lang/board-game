@@ -167,9 +167,14 @@ function view(r,p){
   if(role==='watch'||role==='seer'||r.game==='cheese')info=r.notes[p.id]||'';
   const cheese=r.game==='cheese'&&r.phase!=='lobby';
   return {dur:cheese&&r.phase==='night'?(r.step===7?RECRUIT:HOUR):undefined,canSteal:cheese&&canSteal(r,p),gone:cheese&&r.phase==='night'&&awake(r).includes(p)?r.stolen:undefined,dice:cheese?r.dice[p.id]:undefined,step:cheese?r.step:undefined,awake:cheese&&r.phase==='night'&&awake(r).includes(p),targets:cheese&&r.phase==='night'?targets(r,p):undefined,check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
+    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,viewing:!!x.result,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
       // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
       bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
+}
+// เปิดห้องรอ: คนที่ยังไม่กดออกจากหน้าผล จะเก็บหน้าผลของตัวเองไว้ดูต่อ
+function toLobby(r){
+  r.players.forEach(p=>p.result=view(r,p));
+  r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r);
 }
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
@@ -190,6 +195,17 @@ function api(q){
     const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
     r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',face,pick:null});
   }
+  if(r.game==='cheese'||p.result){
+    if((q.op==='lobby'||q.op==='leave')&&r.phase==='end')toLobby(r);
+    if(q.op==='leave'&&r.phase==='lobby'){
+      // คนถัดไปในรายชื่อขึ้นเป็นเจ้าของห้องแทนถ้าเจ้าของออก
+      r.players.splice(p.id,1);r.players.forEach((x,i)=>x.id=i);
+      if(!r.players.length)rooms.delete(r.code);
+      return {};
+    }
+    if(q.op==='lobby')p.result=null;
+    if(p.result)return {...p.result,now:Date.now()};
+  }
   const host=r.host===p.id;
   if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='cheese'?'cheese':'wolf';
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
@@ -201,8 +217,8 @@ function api(q){
     if(i>=0){r.kicked.add(r.players[i].token);r.players.splice(i,1);r.players.forEach((x,n)=>x.id=n)}
   }
   if(q.op==='role'&&host&&r.phase==='lobby'&&Object.hasOwn(r.opt,q.role))r.opt[q.role]=!!q.on;
-  if(q.op==='start'&&host&&r.phase==='lobby')start(r);
-  if(q.op==='lobby'&&(host||r.game==='cheese')&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
+  if(q.op==='start'&&host&&r.phase==='lobby'){start(r);r.players.forEach(x=>x.result=null)}
+  if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
   if(q.op==='steal'&&r.game==='cheese'&&r.roles[p.id]&&canSteal(r,p))steal(r);
   if(q.op==='pick'&&r.game==='cheese'&&r.roles[p.id]&&q.phase===r.phase){pickCheese(r,p,q.target);tick(r)}
@@ -223,6 +239,15 @@ http.createServer((req,res)=>{
     let b='';req.setEncoding('utf8');req.on('data',d=>{b+=d;if(b.length>1e5)req.destroy()});
     req.on('end',()=>{let s=200,o;try{o=api(JSON.parse(b))}catch(e){s=400;o={error:e.message}}res.writeHead(s,{'content-type':'application/json'});res.end(JSON.stringify(o))});
     return;
+  }
+  // ไอคอนแอปและข้อมูลสำหรับ "เพิ่มลงหน้าจอโฮม"
+  if(['/favicon.png','/apple-touch-icon.png','/icon-512.png'].includes(req.url)){
+    let file;try{file=fs.readFileSync(path.join(__dirname,req.url.slice(1)))}catch(e){res.writeHead(404);return res.end()}
+    res.writeHead(200,{'content-type':'image/png','cache-control':'max-age=86400'});return res.end(file);
+  }
+  if(req.url==='/manifest.json'){
+    res.writeHead(200,{'content-type':'application/manifest+json'});
+    return res.end(JSON.stringify({name:'วงจับโกหก',short_name:'วงจับโกหก',start_url:'/',display:'standalone',background_color:'#111b30',theme_color:'#111b30',icons:[{src:'/icon-512.png',sizes:'512x512',type:'image/png'}]}));
   }
   if(['/day.mp4','/night.mp4','/wolfwin.mp4','/villwin.mp4','/jesterwin.mp4'].includes(req.url)){
     let file;try{file=fs.readFileSync(path.join(__dirname,req.url.slice(1)))}catch(e){res.writeHead(404);return res.end()}
