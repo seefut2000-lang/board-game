@@ -167,7 +167,7 @@ function view(r,p){
   if(role==='watch'||role==='seer'||r.game==='cheese')info=r.notes[p.id]||'';
   const cheese=r.game==='cheese'&&r.phase!=='lobby';
   return {dur:cheese&&r.phase==='night'?(r.step===7?RECRUIT:HOUR):undefined,canSteal:cheese&&canSteal(r,p),gone:cheese&&r.phase==='night'&&awake(r).includes(p)?r.stolen:undefined,dice:cheese?r.dice[p.id]:undefined,step:cheese?r.step:undefined,awake:cheese&&r.phase==='night'&&awake(r).includes(p),targets:cheese&&r.phase==='night'?targets(r,p):undefined,check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
+    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
       // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
       bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
 }
@@ -186,12 +186,15 @@ function api(q){
     if(q.op!=='join'&&r.kicked.has(token))fail(KICKED);
     if(!['create','join'].includes(q.op)||r.phase!=='lobby'||r.players.length>=12)fail('เข้าห้องนี้ไม่ได้');
     r.kicked.delete(token);
-    r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',pick:null});
+    // แจกหนูตัวแรกที่ยังว่าง (มี 8 ตัว ห้องที่คนเกินจะซ้ำได้)
+    const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
+    r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',face,pick:null});
   }
   const host=r.host===p.id;
   if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='cheese'?'cheese':'wolf';
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
   if(q.op==='rename'&&['lobby','end'].includes(r.phase))p.name=clean(q.name)||p.name;
+  if(q.op==='face'&&r.phase==='lobby'&&[0,1,2,3,4,5,6,7].includes(q.face)&&!r.players.some(x=>x!==p&&x.face===q.face))p.face=q.face;
   if(q.op==='kick'&&host&&r.phase==='lobby'){
     const i=r.players.findIndex(x=>x.key===q.key&&x!==p);
     // เรียง id ใหม่ เพราะเกมใช้ id เป็นลำดับในรายชื่อ
