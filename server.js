@@ -18,7 +18,7 @@ function start(r){
   for(const k in r.opt)if(!r.opt[k]&&list.includes(k))list.splice(list.indexOf(k),1);
   if(wolf&&n>7)list.splice(1,0,'wolf');
   r.roles={};shuffle(r.players.map(p=>p.id)).forEach((id,i)=>r.roles[id]=list[i]||(wolf?'vil':'civ'));
-  Object.assign(r,{dead:[],shot:false,notes:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null,place:PLACES[Math.random()*PLACES.length|0]});go(r,wolf?'night':'day');
+  Object.assign(r,{dead:[],shot:false,notes:{},check:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null,place:PLACES[Math.random()*PLACES.length|0]});go(r,wolf?'night':'day');
 }
 function top(list){
   const c={};list.forEach(p=>p.pick!=null&&(c[p.pick]=(c[p.pick]||0)+1));
@@ -89,8 +89,9 @@ function view(r,p){
   let info='';
   if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>short(x.name)).join(', ');
   if(role==='civ')info='สถานที่: '+r.place;
+  const check=r.check?.[p.id]||null;
   if(role==='watch'||role==='seer')info=r.notes[p.id]||'';
-  return {now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
+  return {check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
     players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
       // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
       bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
@@ -130,6 +131,7 @@ function api(q){
     const ok=t===null||(ph==='day'?t===1:ph==='confirm'?p.id!==r.accused&&(t===0||t===1):(ph==='vote'||ph==='night'&&acts(r,p))&&(alive(r).some(x=>x.id===t)||t===-1&&(ph==='vote'||r.roles[p.id]==='cop')));
     if(ok&&!(ph==='night'&&r.roles[p.id]==='seer'&&p.pick!=null)){
       p.pick=t;
+      if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.check[p.id]={k:Date.now(),name:name(r,t),good:!['wolf','jester'].includes(r.roles[t])};
       if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.notes[p.id]=name(r,t)+(['wolf','jester'].includes(r.roles[t])?' บทไม่ดี':' บทดี');
       tick(r);
     }
