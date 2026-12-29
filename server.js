@@ -129,7 +129,7 @@ function api(q){
   if(q.op==='pick'&&alive(r).includes(p)&&q.phase===r.phase){
     const ph=r.phase,t=q.target;
     const ok=t===null||(ph==='day'?t===1:ph==='confirm'?p.id!==r.accused&&(t===0||t===1):(ph==='vote'||ph==='night'&&acts(r,p))&&(alive(r).some(x=>x.id===t)||t===-1&&(ph==='vote'||r.roles[p.id]==='cop')));
-    if(ok&&!(ph==='night'&&r.roles[p.id]==='seer'&&p.pick!=null)){
+    if(ok&&!(ph==='night'&&r.roles[p.id]==='seer'&&(p.pick!=null||t===p.id))){
       p.pick=t;
       if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.check[p.id]={k:Date.now(),name:name(r,t),good:!['wolf','jester'].includes(r.roles[t])};
       if(ph==='night'&&r.roles[p.id]==='seer'&&t!=null)r.notes[p.id]=name(r,t)+(['wolf','jester'].includes(r.roles[t])?' บทไม่ดี':' บทดี');
