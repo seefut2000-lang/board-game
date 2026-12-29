@@ -1,0 +1,43 @@
+diff --git a/index.html b/index.html
+index 2e38b25..2c80dd1 100644
+--- a/index.html
++++ b/index.html
+@@ -229,7 +229,37 @@ body.home.cplay{background:linear-gradient(#1b1008cc,#1b1008ee),center/cover fix
+ .mroll .face6{object-fit:cover;border-radius:14%;box-shadow:0 0 2cqw #ffc94d}
+ .mroll .mark{border:2px solid #fff2a8;border-radius:6px;box-shadow:0 0 1cqw #ffc94d}
+ .scene.mroll button.done{background:#5c2229;color:#ffe8ad;font-size:2cqw}
+-@media(max-aspect-ratio:4/5){.scene.mroll{width:200%;margin-left:-50%}}
++@media(max-aspect-ratio:4/5){
++.scene.mroll{width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
++.scene.mroll>img:first-child{width:200%;max-width:none;aspect-ratio:1344/135;object-fit:cover;object-position:top;flex:none}
++.scene.mroll>*:not(img):not(.alarm){position:static!important;left:auto!important;top:auto!important;width:92%!important;height:auto!important;flex:none}
++.scene.mroll>i:not(.alarm),.mroll>.stage,.mroll>.mark{display:none}
++.mc>.alarm{position:fixed!important}
++.scene.mroll .info{padding:10px;border-radius:12px}
++.scene.mroll .info b{font-size:18px}.scene.mroll .info span,.scene.mroll .info small{font-size:14px}
++.scene.mroll .timer{font-size:20px;text-align:center;margin:0}
++.scene.mroll>div.pic.pic{order:1;width:60%!important;aspect-ratio:258/190}
++.scene.mroll>div.face6.face6{order:2;width:110px!important;height:110px!important}
++.mroll:not(.mc)>.info,.mroll:not(.mc)>button{order:3}
++.scene.mroll>button{min-height:54px;font-size:17px}.scene.mroll button.done{font-size:17px}
++.mc>.timer,.mc>.clock{order:1}.mc>.sub{order:2}.mc>.line{order:3}.mc>.info{order:4}.mc>.deck,.mc>.wait{order:5}.mc>.status{order:6}.mc>.foot{order:7}.mc>.act{order:8}.mc>.secret{order:9}
++.scene.mc .clock .timer{font-size:28px}
++.scene.mc>.line{font-size:12px;padding:10px 4px;white-space:nowrap}.scene.mc .line .now{font-size:14px}
++.scene.mc>.deck{gap:8px;padding:10px}
++.scene.mc .deck button{width:calc(33.33% - 6px);min-height:100px;font-size:14px;padding:6px 4px}
++.scene.mc .ava{width:52px;height:52px;flex:none}
++.scene.mc .flip{width:90px}.scene.mc .result b{display:block}
++.scene.mc .next{min-height:44px;padding:8px 24px;font-size:16px}
++.scene.mc .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:14px}
++.scene.mc>.secret{min-height:48px;font-size:14px;white-space:normal;padding:8px}
++.scene.mc>.steal{font-size:20px}
++.scene.mroll:not(.mc)>button{background:linear-gradient(#b7342f,#741c1c);border:2px solid #ffd47a;color:#fff3cf}
++.scene.mroll:not(.mc)>button.done{background:#5c2229}
++.scene.mc>button.act.act{min-height:56px;font-size:18px}
++.scene.mc .mate *{font-size:15px}.scene.mc .mate .timer{font-size:24px}
++.scene.mc .ava.ava{width:56px;height:56px;background-size:2200% auto}
++.scene.mc .mate .timer{font-size:24px!important}
++.scene.mroll:not(.mc)>button:not(.done)::before{content:'▶ เข้าสู่คืนแรก (หลับตา)'}}
+ .mc{overflow:hidden}.mc>div,.mc>button,.mc>i,.mc>p{position:absolute;box-sizing:border-box;margin:0}
+ .mc .info{border:.2cqw solid #b98a45;border-radius:1cqw;overflow:hidden;gap:.2cqw}.mc .info span{white-space:normal}
+ .mc .sub,.mc .panel,.mc .clock{background:#3d2416}.mc .clock .timer{font-size:2cqw;margin:0}.mc .foot{background:#3b2215}
