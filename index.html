@@ -313,6 +313,7 @@ function play(s){
   const ph=s.phase,pick=t=>{const v=s.pick===t?null:t;if(night&&v!=null&&v>=0&&ME[s.role])fx([ME[s.role]]);call('pick',{target:v,phase:ph})};
   if(!dead&&!sleep&&(ph==='night'||ph==='day'||ph==='vote'||ph==='confirm'&&s.accused!==s.me)){
     const list=ph==='day'?[[1,s.pick===1?'✓ พร้อมแล้ว (แตะเพื่อยกเลิก)':'🗳️ พร้อมโหวต']]:ph==='confirm'?[[1,'✋ โหวตออก'],[0,'🕊️ ไม่โหวต']]:alive.map(p=>[p.id,(open&&s.players.some(w=>w.id!==s.me&&w.bite===p.id)?'🐺 ':'')+(p.voted?'✓ ':'')+(p.id===s.me?'(คุณ) ':'')+p.name]);
+    if(night&&s.role==='seer')list.splice(list.findIndex(x=>x[0]===s.me),1);
     if(ph==='vote')list.push([-1,'🕊️ ไม่โหวต']);
     if(night&&s.role==='cop')list.push([-1,'ไม่ยิงคืนนี้']);
     const g=put('div','','picks'+(list.length>(night?12:4)?' many':''),P.list);
