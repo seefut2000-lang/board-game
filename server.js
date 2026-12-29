@@ -1,6 +1,5 @@
 // วงจับโกหก: รัน `node server.js` แล้วเปิด http://localhost:3000 (ไม่ต้องลงแพ็กเกจ)
 const http=require('http'),fs=require('fs'),path=require('path'),rooms=new Map();
-const PLACES=['โรงพยาบาล','สนามบิน','ตลาดน้ำ','โรงเรียน','ชายหาด','วัด','โรงหนัง','สวนสัตว์'];
 const fail=m=>{throw new Error(m)};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const alive=r=>r.players.filter(p=>r.roles[p.id]&&!r.dead.includes(p.id));
@@ -13,12 +12,87 @@ const clear=r=>r.players.forEach(p=>p.pick=null);
 function start(r){
   const wolf=r.game==='wolf',n=r.players.length;
   if(n<(wolf?4:3))fail('คนยังไม่พอ');
-  const list=wolf?['wolf','seer','doc','vil','jester','cop','watch']:['spy'];
+  if(!wolf)return startCheese(r);
+  const list=['wolf','seer','doc','vil','jester','cop','watch'];
   // บทที่เจ้าของห้องปิดไว้จะถูกแทนด้วยชาวบ้าน
   for(const k in r.opt)if(!r.opt[k]&&list.includes(k))list.splice(list.indexOf(k),1);
-  if(wolf&&n>7)list.splice(1,0,'wolf');
-  r.roles={};shuffle(r.players.map(p=>p.id)).forEach((id,i)=>r.roles[id]=list[i]||(wolf?'vil':'civ'));
-  Object.assign(r,{dead:[],shot:false,notes:{},check:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null,place:PLACES[Math.random()*PLACES.length|0]});go(r,wolf?'night':'day');
+  if(n>7)list.splice(1,0,'wolf');
+  r.roles={};shuffle(r.players.map(p=>p.id)).forEach((id,i)=>r.roles[id]=list[i]||'vil');
+  Object.assign(r,{dead:[],shot:false,notes:{},check:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null});go(r,'night');
+}
+// ===== หนูขโมยชีส =====
+const die=()=>1+Math.random()*6|0;
+const thiefOf=r=>r.players.find(p=>r.roles[p.id]==='thief').id;
+function startCheese(r){
+  const n=r.players.length;
+  if(n>8)fail('หนูชีสเล่นได้ 3–8 คน');
+  const t=Math.random()*n|0;
+  r.roles={};r.dice={};
+  r.players.forEach(p=>{r.roles[p.id]=p.id===t?'thief':'mouse';r.dice[p.id]=n<5?[die(),die()]:[die()]});
+  Object.assign(r,{dead:[],notes:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null,hour:{},witness:[],alone:[]});
+  if(n<5)go(r,'night'),r.choosing=true,r.msg='เลือกว่าจะตื่นตามเต๋าลูกไหน';
+  else wake(r);
+}
+function wake(r){
+  const t=thiefOf(r),four=r.players.length<5;
+  r.choosing=false;
+  r.players.forEach(p=>r.hour[p.id]=p.id===t?[...new Set(r.dice[t])]:[r.dice[p.id][p.pick===1?1:0]]);
+  go(r,'night');r.msg='';
+  const mice=r.players.filter(p=>p.id!==t);
+  r.witness=mice.filter(p=>r.hour[t].includes(r.hour[p.id][0])).map(p=>p.id);
+  r.players.forEach(p=>{
+    const mine=r.hour[p.id],others=r.players.filter(x=>x!==p&&r.hour[x.id].some(h=>mine.includes(h)));
+    let info='ตื่นตี '+mine.join(' และ ')+' · '+(others.length?'ตื่นพร้อม: '+others.map(x=>short(x.name)).join(', '):'ตื่นคนเดียว');
+    if(p.id===t)info+=' · 🧀 คุณขโมยชีสแล้ว';
+    else if(r.witness.includes(p.id))info+=' · 🧀 คุณเห็น '+name(r,t)+' ขโมยชีส';
+    r.notes[p.id]=info;
+    if(!others.length&&p.id!==t&&!four)r.alone.push(p.id);
+  });
+  if(!four&&r.witness.length===1)recruit(r,r.witness[0]);
+}
+function recruit(r,id){
+  const t=thiefOf(r);
+  r.roles[id]='henchman';
+  r.notes[id]+=' · 🤝 คุณเป็นลูกสมุนของ '+name(r,t);
+  r.notes[t]+=' · 🤝 ลูกสมุน: '+name(r,id);
+}
+// ใครที่โจรเลือกเป็นลูกสมุนได้ (ไม่มีใครเห็น = เลือกใครก็ได้)
+function recruits(r,p){
+  if(r.players.length<5||r.roles[p.id]!=='thief'||Object.values(r.roles).includes('henchman'))return [];
+  return r.witness.length?r.witness:r.players.filter(x=>x!==p).map(x=>x.id);
+}
+function targets(r,p){
+  if(r.choosing)return r.roles[p.id]==='mouse'?[0,1]:[];
+  if(r.alone.includes(p.id))return r.players.filter(x=>x!==p).map(x=>x.id);
+  return recruits(r,p);
+}
+function pickCheese(r,p,t){
+  if(r.phase==='day'){if(t===1||t===null)p.pick=t;return}
+  if(r.phase==='vote'){if(t===null||t===-1||r.players.some(x=>x.id===t))p.pick=t;return}
+  if(r.phase!=='night'||p.pick!=null)return;
+  const list=targets(r,p);
+  if(list.includes(t)){
+    p.pick=t;
+    if(r.alone.includes(p.id))r.notes[p.id]+=' · 👀 เต๋าของ '+name(r,t)+' คือ '+r.dice[t][0];
+  }else if(t===-1&&!recruits(r,p).length&&!(r.choosing&&list.length))p.pick=-1;
+}
+function tickCheese(r){
+  const late=r.end&&Date.now()>=r.end,all=r.players.every(p=>p.pick!=null);
+  if(r.phase==='night'&&(late||all)){
+    if(r.choosing)return wake(r);
+    const th=r.players[thiefOf(r)],c=recruits(r,th);
+    if(c.length)recruit(r,c.includes(th.pick)?th.pick:shuffle(c)[0]);
+    r.alone=[];r.msg='ชีสหายไปแล้ว! ใครคือโจร';go(r,'day');
+  }else if(r.phase==='day'){if(late||r.players.filter(p=>p.pick===1).length*2>r.players.length)go(r,'vote')}
+  else if(r.phase==='vote'&&(late||all)){
+    const c={};r.players.forEach(p=>p.pick>=0&&p.pick!=null&&(c[p.pick]=(c[p.pick]||0)+1));
+    const max=Math.max(0,...Object.values(c)),t=thiefOf(r),caught=max>0&&c[t]===max;
+    const out=Object.keys(c).filter(i=>c[i]===max).map(i=>name(r,+i)).join(', ')||'ไม่มีใคร';
+    const v=(caught?'หนูขี้เซาชนะ!':'โจรชนะ!')+' โจรคือ '+name(r,t);
+    r.msg='โหวตสูงสุด: '+out+' · '+v;
+    note(r,'🗳️ โหวตสูงสุด: '+out);note(r,'🏆 '+v);
+    show(r,[['vote',v]],r.n);go(r,'end');
+  }
 }
 function top(list){
   const c={};list.forEach(p=>p.pick!=null&&(c[p.pick]=(c[p.pick]||0)+1));
@@ -59,8 +133,7 @@ function finish(r,out){
   let v='';
   if(out!=null){
     r.dead.push(out);
-    if(r.game==='spy'){const spy=+Object.keys(r.roles).find(i=>r.roles[i]==='spy');v=(out===spy?'คนในชนะ! ':'สายลับชนะ! ')+'สายลับคือ '+name(r,spy)}
-    else if(r.roles[out]==='jester'){v=name(r,out)+' เป็นคนบ้า ชนะคนเดียว!';fx.push(['jester',v])}
+    if(r.roles[out]==='jester'){v=name(r,out)+' เป็นคนบ้า ชนะคนเดียว!';fx.push(['jester',v])}
     else v=win(r);
   }
   r.msg=fx[0][1]+(v?' · '+v:'');
@@ -70,6 +143,7 @@ function finish(r,out){
   r.n++;go(r,r.game==='wolf'?'night':'day');
 }
 function tick(r){
+  if(r.game==='cheese')return tickCheese(r);
   const late=r.end&&Date.now()>=r.end,a=alive(r);
   if(r.phase==='night'){if(late||a.filter(p=>acts(r,p)).every(p=>p.pick!=null))night(r)}
   else if(r.phase==='day'){if(late||a.filter(p=>p.pick===1).length*2>a.length)go(r,'vote')}
@@ -88,10 +162,10 @@ function view(r,p){
   const role=r.roles[p.id],end=r.phase==='end';
   let info='';
   if(role==='wolf')info='ฝูง: '+r.players.filter(x=>r.roles[x.id]==='wolf').map(x=>short(x.name)).join(', ');
-  if(role==='civ')info='สถานที่: '+r.place;
   const check=r.check?.[p.id]||null;
-  if(role==='watch'||role==='seer')info=r.notes[p.id]||'';
-  return {check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
+  if(role==='watch'||role==='seer'||r.game==='cheese')info=r.notes[p.id]||'';
+  const cheese=r.game==='cheese'&&r.phase!=='lobby';
+  return {dice:cheese?r.dice[p.id]:undefined,choosing:cheese&&r.choosing,targets:cheese&&r.phase==='night'?targets(r,p):undefined,must:cheese&&r.phase==='night'&&recruits(r,p).length>0,check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
     players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,
       // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
       bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
@@ -103,7 +177,7 @@ function api(q){
   if(q.op==='create'){
     if(rooms.size>200)fail('ห้องเต็ม');
     let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
-    rooms.set(code,r={code,host:0,game:q.game==='spy'?'spy':'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set(),opt:{jester:true,cop:true,watch:true}});
+    rooms.set(code,r={code,host:0,game:q.game==='cheese'?'cheese':'wolf',minutes:5,phase:'lobby',players:[],roles:{},dead:[],notes:{},msg:'',seen:0,seq:0,kicked:new Set(),opt:{jester:true,cop:true,watch:true}});
   }else r=rooms.get(String(q.code))||fail('ไม่พบห้อง');
   r.seen=Date.now();
   let p=r.players.find(x=>x.token===token);
@@ -114,7 +188,7 @@ function api(q){
     r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',pick:null});
   }
   const host=r.host===p.id;
-  if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='spy'?'spy':'wolf';
+  if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='cheese'?'cheese':'wolf';
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
   if(q.op==='rename'&&['lobby','end'].includes(r.phase))p.name=clean(q.name)||p.name;
   if(q.op==='kick'&&host&&r.phase==='lobby'){
@@ -126,7 +200,8 @@ function api(q){
   if(q.op==='start'&&host&&r.phase==='lobby')start(r);
   if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
-  if(q.op==='pick'&&alive(r).includes(p)&&q.phase===r.phase){
+  if(q.op==='pick'&&r.game==='cheese'&&r.roles[p.id]&&q.phase===r.phase){pickCheese(r,p,q.target);tick(r)}
+  else if(q.op==='pick'&&alive(r).includes(p)&&q.phase===r.phase){
     const ph=r.phase,t=q.target;
     const ok=t===null||(ph==='day'?t===1:ph==='confirm'?p.id!==r.accused&&(t===0||t===1):(ph==='vote'||ph==='night'&&acts(r,p))&&(alive(r).some(x=>x.id===t)||t===-1&&(ph==='vote'||r.roles[p.id]==='cop')));
     if(ok&&!(ph==='night'&&r.roles[p.id]==='seer'&&(p.pick!=null||t===p.id))){
