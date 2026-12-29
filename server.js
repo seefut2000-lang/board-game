@@ -202,7 +202,7 @@ function api(q){
   }
   if(q.op==='role'&&host&&r.phase==='lobby'&&Object.hasOwn(r.opt,q.role))r.opt[q.role]=!!q.on;
   if(q.op==='start'&&host&&r.phase==='lobby')start(r);
-  if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
+  if(q.op==='lobby'&&(host||r.game==='cheese')&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
   tick(r);
   if(q.op==='steal'&&r.game==='cheese'&&r.roles[p.id]&&canSteal(r,p))steal(r);
   if(q.op==='pick'&&r.game==='cheese'&&r.roles[p.id]&&q.phase===r.phase){pickCheese(r,p,q.target);tick(r)}
