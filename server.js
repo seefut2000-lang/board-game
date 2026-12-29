@@ -144,7 +144,7 @@ http.createServer((req,res)=>{
     req.on('end',()=>{let s=200,o;try{o=api(JSON.parse(b))}catch(e){s=400;o={error:e.message}}res.writeHead(s,{'content-type':'application/json'});res.end(JSON.stringify(o))});
     return;
   }
-  if(['/day.mp4','/night.mp4','/wolfwin.mp4','/villwin.mp4'].includes(req.url)){
+  if(['/day.mp4','/night.mp4','/wolfwin.mp4','/villwin.mp4','/jesterwin.mp4'].includes(req.url)){
     let file;try{file=fs.readFileSync(path.join(__dirname,req.url.slice(1)))}catch(e){res.writeHead(404);return res.end()}
     const m=/bytes=(\d+)-(\d*)/.exec(req.headers.range||''),from=m?+m[1]:0,to=m&&m[2]?Math.min(+m[2],file.length-1):file.length-1;
     if(from>to){res.writeHead(416);return res.end()}

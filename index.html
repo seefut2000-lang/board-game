@@ -96,6 +96,8 @@ body.home{--ink:#fbeecb;background:#2b180f}
 .fx.bad .spr{animation:fear .12s linear infinite;background-position:60% 0}
 .fx.good p::after{content:' 🎉'}.fx.bad p::after{content:' 😱'}
 @keyframes joy{to{translate:0 -2.5rem}}@keyframes fear{0%{translate:-6px 0;scale:.92}50%{translate:6px 2px;scale:.9}100%{translate:-6px 0;scale:.92}}
+.prefs{position:fixed;z-index:31;left:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px}
+.prefs button{width:auto;margin:0;padding:.3rem .5rem;font-size:.8rem}
 .fx video{max-width:100%;max-height:80vh;min-height:0}
 .cut video{width:100%;max-height:82vh;object-fit:contain}
 .cut p{margin:0 1rem;text-align:center;font-size:1.2rem;font-weight:400}
@@ -343,7 +345,8 @@ function fx(list){queue.push(...list);if(!document.querySelector('.fx'))nextFx()
 function nextFx(){
   const e=queue.shift();if(!e)return;
   const [type,msg,lines]=e,box=el('div','','fx '+type,null,document.body);
-  const v=type==='wolfwin'||type==='villwin'?el('video','','',null,box):null;
+  if(type.endsWith('win')&&pref.novideo){box.remove();return nextFx()}
+  const v=type.endsWith('win')?el('video','','',null,box):null;
   const seer=type==='good'||type==='bad',cv=seer&&document.querySelector('.cut video');
   if(cv){cv.pause();clearTimeout(cutTimer)}
   if(seer)el('i','','spr '+(type==='good'?'s-cast':'s-div'),null,box);
@@ -353,7 +356,7 @@ function nextFx(){
   let done=false;const close=()=>{if(done)return;done=true;box.remove();
     if(cv?.isConnected){cv.play().catch(()=>{});cutTimer=setTimeout(cv.parentNode.end,12000)}nextFx()};
   box.onclick=close;setTimeout(close,v?12000:type==='sum'?8000:seer?3500:2400);
-  if(v){v.src='/'+type+'.mp4';v.playsInline=true;v.onended=close;v.onerror=close;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  if(v){v.muted=pref.mute;v.src='/'+type+'.mp4';v.playsInline=true;v.onended=close;v.onerror=close;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 }
 function clock(){
   document.querySelectorAll('.timer').forEach(e=>{
@@ -363,6 +366,20 @@ function clock(){
 }
 setInterval(clock,250);
 let after;
+const pref={mute:false,novideo:false};
+try{Object.assign(pref,JSON.parse(localStorage.pref))}catch(e){}
+function prefButtons(){
+  const bar=el('div','','prefs',null,document.body);
+  [['mute','🔊 เสียง','🔇 ปิดเสียง'],['novideo','🎬 วิดีโอ','🚫 ปิดวิดีโอ']].forEach(([k,on,off])=>{
+    const b=el('button','','',()=>{
+      pref[k]=!pref[k];try{localStorage.pref=JSON.stringify(pref)}catch(e){}
+      show();
+      document.querySelectorAll('.cut video,.fx video').forEach(v=>v.muted=pref.mute);
+      if(k==='novideo'&&pref.novideo)document.querySelector(document.querySelector('.fx video')?'.fx':'.cut')?.click();
+    },bar);
+    const show=()=>{b.textContent=pref[k]?off:on;b.ariaPressed=pref[k]};show();
+  });
+}
 function cut(s){
   const changed=seen&&seen!==s.phase&&CUT[s.phase];
   if(seen!==s.phase){seen=s.phase;open=false;document.querySelector('.cut')?.end()}
@@ -371,12 +388,13 @@ function cut(s){
   box.end=()=>{clearTimeout(cutTimer);box.remove();const a=after;after=null;a?.()};
   box.onclick=box.end;v.onended=box.end;
   v.onerror=()=>{clearTimeout(cutTimer);cutTimer=setTimeout(box.end,4000)};
-  v.poster=CUT[s.phase];v.src='/'+s.phase+'.mp4';v.playsInline=true;
+  v.poster=CUT[s.phase];v.muted=pref.mute;
+  if(!pref.novideo)v.src='/'+s.phase+'.mp4';v.playsInline=true;
   v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
   v.ariaLabel=s.phase==='day'?'ประชุมเช้า หาคนโกหก':'กลางคืน เข้านอนในเต็นท์';
   if(s.msg)el('p','📢 '+s.msg,'',null,box);
   el('p','แตะเพื่อข้าม','dim',null,box);
-  clearTimeout(cutTimer);cutTimer=setTimeout(box.end,12000);
+  clearTimeout(cutTimer);cutTimer=setTimeout(box.end,pref.novideo?4000:12000);
 }
 function draw(s){
   const cutting=seen&&seen!==s.phase&&CUT[s.phase];
@@ -385,6 +403,7 @@ function draw(s){
     const list=[...s.fx.list],d=s.log.find(x=>x.n===s.fx.sum);
     if(s.phase==='end'&&s.msg.includes('หมาป่าชนะ'))list.push(['wolfwin','หมาป่าชนะ!']);
     if(s.phase==='end'&&s.msg.includes('ชาวบ้านชนะ'))list.push(['villwin','ชาวบ้านชนะ!']);
+    if(s.phase==='end'&&s.msg.includes('เป็นคนบ้า'))list.push(['jesterwin','คนบ้าชนะ!']);
     if(d)list.push(['sum','สรุปวันที่ '+d.n,d.lines]);
     if(cutting)after=()=>fx(list);else fx(list);
   }
@@ -418,6 +437,7 @@ function draw(s){
     el('button','กลับหน้าแรก','link',reset);return;
   }
 }
+prefButtons();
 home();
 if(code)call('state');
 setInterval(()=>last&&call('state'),1500);
