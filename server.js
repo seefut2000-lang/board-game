@@ -211,6 +211,19 @@ function toLobby(r){
   r.players.forEach(p=>p.result=view(r,p));
   r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r);
 }
+// แชทและสัญญาณเสียง: พูด/พิมพ์ได้ตอนรอ กลางวัน โหวต และจบเกม (คนตายฟังได้อย่างเดียว)
+function talk(r,p,q){
+  const open=['lobby','end'].includes(r.phase),can=open||['day','vote','confirm'].includes(r.phase)&&!r.dead.includes(p.id);
+  r.chat=r.chat||[];r.cid=r.cid||0;const now=Date.now(),text=String(q.text||'').trim().slice(0,200);
+  if(text&&can&&now-(p.said||0)>500){p.said=now;r.chat.push({id:++r.cid,key:p.key,name:p.name,text});if(r.chat.length>60)r.chat.shift()}
+  if(q.vid){p.vid=String(q.vid).slice(0,20);p.voiceAt=now}else p.vid=null;
+  for(const m of Array.isArray(q.signals)?q.signals.slice(0,30):[]){
+    const to=r.players.find(x=>x.key===m.to);
+    if(to&&to.vid){to.sig=to.sig||[];if(to.sig.length<40)to.sig.push({from:p.key,vid:p.vid,type:m.type,sdp:String(m.sdp)})}
+  }
+  const signals=p.sig||[];p.sig=[];
+  return {me:p.key,can,msgs:r.chat.filter(m=>m.id>(+q.after||0)),signals,peers:r.players.filter(x=>x!==p&&x.vid&&now-x.voiceAt<8000).map(x=>({key:x.key,vid:x.vid,name:x.name}))};
+}
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
   const token=String(q.token||'');if(token.length<8)fail('ข้อมูลไม่ครบ');
@@ -230,6 +243,7 @@ function api(q){
     const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
     r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',face,pick:null});
   }
+  if(q.op==='talk')return talk(r,p,q);
   if(r.game==='cheese'||p.result){
     if((q.op==='lobby'||q.op==='leave')&&r.phase==='end')toLobby(r);
     if(q.op==='leave'&&r.phase==='lobby'){
