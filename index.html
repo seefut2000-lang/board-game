@@ -1114,8 +1114,9 @@ function skillBar(s){
 }
 function draw(s){
   queueMicrotask(()=>document.body.classList.toggle('g-wolf',s.game==='wolf'));
+  queueMicrotask(()=>window.wolfSkin?.());
   const ly=document.querySelector('.slots,.list')?.scrollTop;
-  if(ly)queueMicrotask(()=>{const l=document.querySelector('.slots,.list');if(l)l.scrollTop=ly});
+  if(ly)setTimeout(()=>{const l=document.querySelector('.slots,.list');if(l)l.scrollTop=ly});
   skillBar(s);
   if(s.game==='cheese')wow(s);else prevW=null;
   document.querySelector('.backbtn')?.remove();
@@ -1541,4 +1542,32 @@ html body.g-wolf .scene .picks.many.xl{grid-template-columns:repeat(2,minmax(0,1
 html body.g-wolf .scene .picks.many.xl button{font-size:.95cqw!important;padding:.1cqw .3cqw!important;min-height:0}
 html body.g-wolf .scene .list.many.xl{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:2.3cqw;align-content:start;overflow-y:auto}
 }</style>
+<script>/* แวร์วูฟยืมโครงห้องรอของหนูชีส: การ์ดผู้เล่น + กล่องกติกา */
+function wolfSkin(){
+  const sc=document.querySelector('body.g-wolf .scene'),list=sc?.querySelector('.list'),plank=sc?.querySelector('.plank');
+  if(!list||!plank)return;
+  sc.classList.add('mlobby');
+  list.className='slots'+(list.children.length>8?' xl':'');
+  list.style.cssText='left:28%;top:43.5%;width:44%;height:22%;overflow-y:auto';
+  [...list.children].forEach(c=>{
+    if(c.classList.contains('wait'))return;
+    const [face,nm,act]=c.children,av=document.createElement('i'),t=document.createElement('span'),b=document.createElement('b'),m=document.createElement('small');
+    av.textContent=face.textContent;av.className='wface';
+    b.textContent=nm.textContent+(c.classList.contains('me')?' (คุณ) ✏️':act?' ✖':'');m.textContent='🟢 พร้อม';
+    t.append(b,m);c.replaceChildren(av,t);
+  });
+  const time=sc.querySelector('.time'),h=document.createElement('h3'),pp=document.createElement('p');
+  h.textContent='กติกา & โหมดการเล่น';pp.textContent=plank.textContent;
+  time.className='clockrow';time.style.cssText='';
+  plank.className='rules';plank.style.cssText='left:28%;top:69.5%;width:44%;height:13.5%';
+  plank.replaceChildren(h,time,pp);
+}</script>
+<style>
+.g-wolf .mlobby .slots i.wface{display:grid;place-items:center;flex:none;width:2.4cqw;height:2.4cqw;font-size:1.5cqw;border-radius:50%;background:#f6d9a0;border:.15cqw solid #ffd978}
+.g-wolf .mlobby .slots>div.me{grid-column:span 2}
+.g-wolf .mlobby .rules .clockrow{display:flex;justify-content:center;align-items:center;gap:.5cqw}
+/* กล่องข้อความในเกม กรอบไม้ซ้อนขอบทองแบบหนูชีส */
+body.g-wolf .scene:not(.mlobby) .tx.wrap:not(.timer),body.g-wolf .pop>div{background:linear-gradient(#70462a,#4a2814)!important;color:#fbeecb!important;border:3px solid #d99a3d!important;border-radius:14px!important;box-shadow:inset 0 0 0 2px #2a1409,inset 0 0 0 4px #b98a4566,0 8px 18px #0008;text-shadow:0 2px 3px #000a}
+@media(max-aspect-ratio:4/5){.g-wolf .mlobby .slots i.wface{width:24px;height:24px;font-size:15px}html body.g-wolf .scene .slots{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
 </body></html>
