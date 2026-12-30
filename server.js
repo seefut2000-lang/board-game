@@ -17,6 +17,7 @@ function start(r){
   // บทที่เจ้าของห้องปิดไว้จะถูกแทนด้วยชาวบ้าน
   for(const k in r.opt)if(!r.opt[k]&&list.includes(k))list.splice(list.indexOf(k),1);
   if(n>7)list.splice(1,0,'wolf');
+  if(n>=12)list.splice(1,0,'wolf');
   r.roles={};shuffle(r.players.map(p=>p.id)).forEach((id,i)=>r.roles[id]=list[i]||'vil');
   Object.assign(r,{dead:[],shot:false,notes:{},check:{},msg:'',n:1,log:[],fx:{id:r.fx?.id||0,list:[]},accused:null});go(r,'night');
 }
@@ -27,7 +28,7 @@ const HOUR=+process.env.HOUR_MS||12000,RECRUIT=45000,ROLL=+process.env.ROLL_MS||
 const thiefOf=r=>r.players.find(p=>r.roles[p.id]==='thief').id;
 function startCheese(r){
   const n=r.players.length;
-  if(n>8)fail('หนูชีสเล่นได้ 3–8 คน');
+  if(n>14)fail('หนูชีสเล่นได้ 3–14 คน');
   const t=Math.random()*n|0;
   r.roles={};r.dice={};
   r.players.forEach(p=>{r.roles[p.id]=p.id===t?'thief':'mouse';r.dice[p.id]=[die()]});
@@ -190,7 +191,7 @@ function api(q){
   let p=r.players.find(x=>x.token===token);
   if(!p){
     if(q.op!=='join'&&r.kicked.has(token))fail(KICKED);
-    if(!['create','join'].includes(q.op)||r.phase!=='lobby'||r.players.length>=12)fail('เข้าห้องนี้ไม่ได้');
+    if(!['create','join'].includes(q.op)||r.phase!=='lobby'||r.players.length>=14)fail('เข้าห้องนี้ไม่ได้');
     r.kicked.delete(token);
     // แจกหนูตัวแรกที่ยังว่าง (มี 8 ตัว ห้องที่คนเกินจะซ้ำได้)
     const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
