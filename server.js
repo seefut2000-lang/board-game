@@ -69,10 +69,10 @@ function recruit(r,id){
   add(r,t,'🤝 ลูกสมุน: '+name(r,id)+' (ตื่นตี '+r.dice[id][0]+')');
   go(r,'day');r.msg='ชีสหายไปแล้ว! ใครคือโจร';
 }
-// พลังพิเศษ: นักสืบตรวจได้ 1 ครั้งตอนกลางวัน ยามเลือกเฝ้า 1 ชั่วโมงที่ไม่ใช่เวลาตื่นของตัวเอง
+// พลังพิเศษ: นักสืบตรวจได้ 1 ครั้ง ตั้งแต่ตอนสุ่มบท กลางคืน หรือกลางวัน ยามเลือกเฝ้า 1 ชั่วโมงที่ไม่ใช่เวลาตื่นของตัวเอง
 function skill(r,p){
   const role=r.roles[p.id];
-  if(role==='detective'&&r.phase==='day'&&!r.used[p.id])return {type:'check',list:r.players.filter(x=>x!==p).map(x=>[x.id,x.name])};
+  if(role==='detective'&&['roll','night','day'].includes(r.phase)&&!r.used[p.id])return {type:'check',list:r.players.filter(x=>x!==p).map(x=>[x.id,x.name])};
   if(role==='guard'&&r.watch[p.id]==null&&(r.phase==='roll'||r.phase==='night'&&r.step<6)){
     const from=r.phase==='roll'?0:r.step;
     return {type:'watch',list:[1,2,3,4,5,6].filter(h=>h>from&&h!==r.dice[p.id][0]).map(h=>[h,'ตี '+h])};
