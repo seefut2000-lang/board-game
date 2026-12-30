@@ -384,7 +384,7 @@ henchman:['🤝','ลูกสมุน','ช่วยโจรให้รอ�
 cop:['👮','มือปืน','กลางคืนยิงได้ 1 นัดทั้งเกม'],
 watch:['👀','ยาม','กลางคืนเฝ้าบ้าน 1 หลัง ดูว่าใครไปหา'],
 madmouse:['🤪','หนูบ้า','หลอกให้คนอื่นโหวตคุณมากที่สุด แล้วคุณชนะคนเดียว'],
- detective:['🕵️','หนูนักสืบ','ตอนกลางวันตรวจได้ 1 ครั้งว่าใครเป็นโจรหรือไม่'],
+ detective:['🕵️','หนูนักสืบ','ตรวจได้ 1 ครั้งว่าใครเป็นโจรหรือไม่'],
  guard:['🔭','หนูยาม','เลือกเฝ้าชั่วโมงอื่น 1 ครั้ง จะรู้ว่าใครตื่นและชีสยังอยู่ไหม'],
  twin:['👯','หนูคู่หู','รู้ว่าคู่หูเป็นใคร ช่วยกันจับโจร'],
  jester:['🤡','คนบ้า','หลอกให้คนอื่นโหวตคุณออก แล้วคุณชนะ']};
@@ -983,30 +983,37 @@ function wow(s){
   if(s.phase==='end'&&o.phase!=='end')revealFx(s);
 }
 let skillOpen=false;
+function skillResult(s){
+ const mark={detective:'🕵️',guard:'🔭'}[s.role];
+ if(!mark||!['roll','night','day'].includes(s.phase))return;
+ const t=(s.info||'').split(' · ').filter(x=>x.startsWith(mark)).pop();
+ if(t)el('div',t,'skillbar watch wres'+(s.phase==='day'?'':' low'),null,document.body).role='status';
+}
 function watchBar(s){
- const ids=s.skill.list.map(x=>x[0]);if(!ids.includes(skillSel))skillSel=null;
- const wrap=el('div','','skillbar watch'+(skillOpen?' open':''),null,document.body);
+ const check=s.skill.type==='check',ids=s.skill.list.map(x=>x[0]);if(!ids.includes(skillSel))skillSel=null;
+ const wrap=el('div','','skillbar watch'+(skillOpen?' open':'')+(s.phase==='day'?'':' low'),null,document.body);
  const show=v=>{skillOpen=v;skillBar(s)};
- if(!skillOpen){el('button','🔭 ใช้สกิลเฝ้ายาม','wopen',()=>show(true),wrap);return}
+ if(!skillOpen){el('button',check?'🕵️ ใช้สกิลตรวจหาโจร':'🔭 ใช้สกิลเฝ้ายาม','wopen',()=>show(true),wrap);return}
  wrap.onclick=e=>{if(e.target===wrap)show(false)};
- const box=el('div','','wbox',null,wrap);box.role='dialog';box.ariaLabel='เลือกเวลาเฝ้ายาม';
+ const box=el('div','','wbox',null,wrap);box.role='dialog';box.ariaLabel=check?'เลือกคนที่จะตรวจ':'เลือกเวลาเฝ้ายาม';
  el('button','✕','wx',()=>show(false),box).ariaLabel='ปิด';
- el('h3','🔭 จะเฝ้าตอนตีอะไร?','',null,box);
- el('p','คุณจะรู้ว่าใครตื่น และชีสยังอยู่ไหม · ใช้ได้ครั้งเดียว','',null,box);
+ el('h3',check?'🕵️ จะตรวจใคร?':'🔭 จะเฝ้าตอนตีอะไร?','',null,box);
+ el('p',check?'คุณจะรู้ว่าคนนั้นเป็นโจรไหม · ใช้ได้ครั้งเดียว':'คุณจะรู้ว่าใครตื่น และชีสยังอยู่ไหม · ใช้ได้ครั้งเดียว','',null,box);
  const row=el('div','','whours',null,box),dots={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
  s.skill.list.forEach(([id,label])=>{
   const b=el('button','',id===skillSel?'on':'',()=>{skillSel=id;skillBar(s)},row);b.ariaPressed=id===skillSel;
+  if(check){el('b',label,'wname',null,b);return}
   const die=el('span','','wdie',null,b);for(let i=1;i<=9;i++)el('i','',dots[id].includes(i)?'d':'',null,die);
   el('b',label,'',null,b);
  });
- const go=el('button',skillSel?'ยืนยันเฝ้าตอนตี '+skillSel:'แตะเลือกเวลาก่อน','wgo',()=>{const t=skillSel;skillOpen=false;skillSel=null;wrap.remove();call('skill',{target:t,phase:s.phase})},box);
- go.disabled=!skillSel;
+ const go=el('button',skillSel==null?(check?'แตะเลือกคนก่อน':'แตะเลือกเวลาก่อน'):check?'ยืนยันตรวจ '+s.skill.list.find(x=>x[0]===skillSel)[1]:'ยืนยันเฝ้าตอนตี '+skillSel,'wgo',()=>{const t=skillSel;skillOpen=false;skillSel=null;wrap.remove();call('skill',{target:t,phase:s.phase})},box);
+ go.disabled=skillSel==null;
 }
 var skillSel=null;
 function skillBar(s){
   document.querySelector('.skillbar')?.remove();
-  if(!s.skill)return;
- if(s.skill.type==='watch')return watchBar(s);
+  if(!s.skill)return skillResult(s);
+ return watchBar(s);
   const d=el('details','','skillbar',null,document.body);d.open=skillOpen;d.ontoggle=()=>skillOpen=d.open;
   d.style.cssText='position:fixed;z-index:11;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:min(340px,90vw);max-height:60vh;overflow:auto;background:#4a2814;color:#fbeecb;border:2px solid #ffd47a;border-radius:12px;padding:8px 12px';
   el('summary',s.skill.type==='check'?'🕵️ ตรวจหาโจร (1 ครั้ง)':'🔭 เลือกเวลาเฝ้า (1 ครั้ง)','',null,d);
@@ -1382,6 +1389,9 @@ setInterval(sync,900);
 .watch .wdie{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:46px;height:46px;padding:5px;box-sizing:border-box;background:#f6d9a0;border-radius:9px}
 .watch .wdie i{width:8px;height:8px;place-self:center;border-radius:50%}.watch .wdie i.d{background:#3a1d0c}
 .skillbar.watch .wgo{margin-top:14px;width:100%;padding:12px;font-weight:700;color:#fff3d0;background:#8a2b25;border:3px solid #ffd47a;border-radius:12px}
+.skillbar.watch .whours .wname{max-width:100%;overflow-wrap:anywhere}
+.skillbar.watch.wres{width:max-content;max-width:90vw;box-sizing:border-box;padding:8px 14px;text-align:center;background:#4a2814;border:2px solid #ffd47a;border-radius:12px;pointer-events:none}
+.skillbar.watch.low:not(.open){bottom:calc(8px + env(safe-area-inset-bottom))}
 .skillbar.watch .wgo:disabled{background:#5a4636;border-color:#8a7458;cursor:default}
 </style>
 </body></html>
