@@ -213,7 +213,7 @@ function toLobby(r){
 }
 // แชทและสัญญาณเสียง: พูด/พิมพ์ได้ตอนรอ กลางวัน โหวต และจบเกม (คนตายฟังได้อย่างเดียว)
 function talk(r,p,q){
-  const open=['lobby','end'].includes(r.phase),can=open||['day','vote','confirm'].includes(r.phase)&&!r.dead.includes(p.id);
+  const open=['lobby','end'].includes(r.phase),can=open||['day','vote','defense','confirm'].includes(r.phase)&&!r.dead.includes(p.id);
   r.chat=r.chat||[];r.cid=r.cid||0;const now=Date.now(),text=String(q.text||'').trim().slice(0,200);
   if(text&&can&&now-(p.said||0)>500){p.said=now;r.chat.push({id:++r.cid,key:p.key,name:p.name,text});if(r.chat.length>60)r.chat.shift()}
   if(q.vid){p.vid=String(q.vid).slice(0,20);p.voiceAt=now}else p.vid=null;
