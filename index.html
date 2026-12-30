@@ -1248,4 +1248,99 @@ requestAnimationFrame(function loop(t){
 .cend .cards.many.xl .rc{width:8cqw;font-size:.75cqw}
 }
 </style>
+<style id="talk-css">
+#tk{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:65;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:15px}
+#tk[hidden],#tk [hidden]{display:none}
+#tk button,#tk input{width:auto;margin:0;padding:.45rem .8rem;background:#2b180ff2;color:#fbeecb;border:2px solid #ffcf5c;border-radius:22px}
+#tkbox{width:min(330px,calc(100vw - 24px));background:#2b180ff2;color:#fbeecb;border:2px solid #ffcf5c;border-radius:14px;padding:8px;box-sizing:border-box}
+#tklog{height:min(230px,35vh);overflow-y:auto;overflow-wrap:anywhere}
+#tklog b{color:#ffcf5c}
+#tkbox form{display:flex;gap:6px;margin-top:6px}
+#tk form input{flex:1;min-width:0}
+#tkbar{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<div id="tk" hidden>
+ <div id="tkbox" hidden><div id="tklog" aria-live="polite"></div><form id="tkform"><input id="tktext" maxlength="200" autocomplete="off" aria-label="ข้อความ"><button>ส่ง</button></form></div>
+ <div id="tkbar"><button id="tkchat">💬 แชท</button><button id="tkmic">🎧 เข้าห้องเสียง</button><button id="tkoff" hidden>ออกจากเสียง</button></div>
+</div>
+<script id="talk-js">
+(()=>{
+const $=id=>document.getElementById(id),peers=new Map();
+let room,after=0,unread=0,out=[],text='',mic=null,vid=null,micOn=true,busy=false,can=false,phase='';
+const drop=k=>{const x=peers.get(k);if(x){x.pc.close();x.audio.remove();peers.delete(k)}};
+function voiceOff(){[...peers.keys()].forEach(drop);mic?.getTracks().forEach(t=>t.stop());mic=vid=null;out=[];paint()}
+function paint(){
+  if(mic)mic.getAudioTracks()[0].enabled=micOn&&can;
+  peers.forEach(x=>x.audio.muted=['night','roll'].includes(phase));
+  $('tkmic').textContent=!mic?'🎧 เข้าห้องเสียง':!can?'🔇 ฟังอย่างเดียว':micOn?'🎤 ไมค์เปิด':'🔇 ไมค์ปิด';
+  if(mic&&peers.size){const n=[...peers.values()].filter(x=>x.pc.connectionState==='connected').length;$('tkmic').textContent+=' ('+n+'/'+peers.size+')'}
+  $('tkoff').hidden=!mic;
+  $('tktext').disabled=!can;$('tktext').placeholder=can?'พิมพ์ข้อความ…':'ตอนนี้พิมพ์ไม่ได้';
+  $('tkchat').textContent='💬 แชท'+(unread?' ('+unread+')':'');
+}
+// ส่ง SDP ครั้งเดียวหลังรวบรวมเส้นทางเครือข่ายครบ (ไม่เกิน 2.5 วินาที)
+async function send(k,x,desc){
+  await x.pc.setLocalDescription(desc);
+  await new Promise(done=>{if(x.pc.iceGatheringState==='complete')return done();x.pc.onicegatheringstatechange=()=>x.pc.iceGatheringState==='complete'&&done();setTimeout(done,2500)});
+  if(peers.get(k)===x)out.push({to:k,type:desc.type,sdp:x.pc.localDescription.sdp});
+}
+function make(k,v){
+  drop(k);
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),audio=document.createElement('audio');
+  audio.autoplay=true;document.body.append(audio);
+  mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+  pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{})};
+  const x={pc,audio,vid:v,at:Date.now()};peers.set(k,x);return x;
+}
+async function voice(j){
+  const live=new Map(j.peers.map(p=>[p.key,p.vid]));
+  peers.forEach((x,k)=>{
+    const bad=['failed','closed'].includes(x.pc.connectionState)||x.pc.connectionState!=='connected'&&Date.now()-x.at>15000;
+    if(live.get(k)!==x.vid||bad)drop(k);
+  });
+  for(const m of j.signals){
+    if(live.get(m.from)!==m.vid)continue;
+    try{
+      if(m.type==='offer'){const x=make(m.from,m.vid);await x.pc.setRemoteDescription({type:'offer',sdp:m.sdp});send(m.from,x,await x.pc.createAnswer()).catch(()=>drop(m.from))}
+      else{const x=peers.get(m.from);if(x?.pc.signalingState==='have-local-offer')await x.pc.setRemoteDescription({type:'answer',sdp:m.sdp})}
+    }catch(e){drop(m.from)}
+  }
+  // ฝั่งที่ vid มากกว่าเป็นคนเริ่มโทร จะได้ไม่โทรชนกัน
+  for(const [k,v] of live)if(!peers.has(k)&&vid>v){const x=make(k,v);send(k,x,await x.pc.createOffer()).catch(()=>drop(k))}
+}
+async function sync(){
+  if(room!==code){room=code;after=unread=0;text='';voiceOff();$('tklog').textContent='';$('tkbox').hidden=true}
+  if(!code||!last){$('tk').hidden=true;return}
+  phase=JSON.parse(last).phase;$('tk').hidden=['night','roll'].includes(phase);
+  if(busy)return;busy=true;
+  const at=code,signals=out.splice(0,8),said=text;text='';
+  try{
+    const j=await(await fetch('/api',{method:'POST',body:JSON.stringify({op:'talk',code,token,after,vid,signals,text:said})})).json();
+    if(at!==code||j.error)return;
+    can=j.can;
+    for(const m of j.msgs){
+      after=m.id;const line=document.createElement('div'),b=document.createElement('b');
+      b.textContent=m.name+': ';line.append(b,m.text);$('tklog').append(line);
+      if($('tkbox').hidden&&m.key!==j.me)unread++;
+    }
+    if(j.msgs.length)$('tklog').scrollTop=1e9;
+    if(mic&&vid)await voice(j);
+  }catch(e){out.unshift(...signals);text=text||said}
+  finally{busy=false;paint()}
+}
+$('tkchat').onclick=()=>{$('tkbox').hidden=!$('tkbox').hidden;unread=0;$('tklog').scrollTop=1e9;paint()};
+$('tkform').onsubmit=e=>{e.preventDefault();const i=$('tktext');if(!i.value.trim()||text)return;text=i.value;i.value='';sync()};
+$('tkmic').onclick=async()=>{
+  if(mic){micOn=!micOn;return paint()}
+  if(!navigator.mediaDevices?.getUserMedia)return alert('เปิดไมค์ได้เฉพาะเว็บที่เป็น https');
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(mic||!code){s.getTracks().forEach(t=>t.stop());return}
+    mic=s;micOn=true;vid=Math.random().toString(36).slice(2,10);paint();
+  }catch(e){alert('เปิดไมค์ไม่ได้ กรุณาอนุญาตการใช้ไมโครโฟน')}
+};
+$('tkoff').onclick=voiceOff;
+setInterval(sync,900);
+})();
+</script>
 </body></html>
