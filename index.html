@@ -1084,7 +1084,6 @@ function skillResult(s){
   if(!t){closeResult();return}
   const key=s.code+s.dice[0]+t;
   if(resSeen!==key){resSeen=key;showResult(s,t)}
-  if(!s.skill)el('button','📋 ดูผลของฉัน','skillbar watch wres'+(s.phase==='day'?'':' low'),()=>showResult(s,t),document.body);
 }
 function watchBar(s){
  const check=s.skill.type==='check',ids=s.skill.list.map(x=>x[0]);if(!ids.includes(skillSel))skillSel=null;
@@ -1114,6 +1113,9 @@ function skillBar(s){
   if(s.skill&&!(s.game==='cheese'&&s.phase==='roll'))watchBar(s);
 }
 function draw(s){
+  queueMicrotask(()=>document.body.classList.toggle('g-wolf',s.game==='wolf'));
+  const ly=document.querySelector('.slots,.list')?.scrollTop;
+  if(ly)queueMicrotask(()=>{const l=document.querySelector('.slots,.list');if(l)l.scrollTop=ly});
   skillBar(s);
   if(s.game==='cheese')wow(s);else prevW=null;
   document.querySelector('.backbtn')?.remove();
@@ -1516,4 +1518,27 @@ setInterval(sync,900);
 .sres h3{font-size:19px}.sres .who{font-size:18px}.sres .panel small,.sres .panel p{font-size:14px}.sres .stamp{font-size:21px;padding:6px 14px;border-width:3px}
 .sres .next{min-height:52px;font-size:18px;border-width:2px}.sres .foot{font-size:13px}}
 </style>
+<style>/* มือถือแนวตั้ง: รายชื่อในห้องรอเลื่อนขึ้นลงได้ */
+@media(max-aspect-ratio:4/5){
+html body .scene .slots,html body .scene .list{overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:none!important;align-content:start;pointer-events:auto}
+html body .scene .slots{grid-auto-rows:44px!important}
+html body .scene .list{grid-auto-rows:28px!important;gap:3px!important}
+html body .scene .list>*{font-size:12px!important;min-height:0}
+html body .scene .list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+}
+</style>
+<style>/* แวร์วูฟใช้โทนเดียวกับหนูชีส: แผงไม้ กรอบทอง ปุ่มแดง */
+body.g-wolf{--wood:linear-gradient(#70462a,#4a2814);--gold:#d99a3d}
+.g-wolf .scene:not(.mc) .list>*,.g-wolf .scene .picks button,.g-wolf .scene .time button{background:var(--wood)!important;color:#fbeecb!important;border:2px solid #b98a45!important;border-radius:10px!important;box-shadow:inset 0 0 0 1px #2a1409,0 3px 6px #0007;font-weight:600}
+.g-wolf .scene .time button.on,.g-wolf .scene .time button.sel,.g-wolf .scene .picks button.on,.g-wolf .scene .picks button.sel{background:#9a5a20!important;border-color:#ffe29a!important;box-shadow:0 0 12px #ffd35c}
+.g-wolf .scene .plank{background:var(--wood)!important;border:3px solid var(--gold)!important;border-radius:14px!important;box-shadow:0 0 0 2px #2a1409,0 8px 18px #0008;color:#ffe3a0!important}
+.g-wolf .scene button.back{background:radial-gradient(circle,#8a5530,#3b1f0f)!important;border:5px double var(--gold)!important;box-shadow:0 0 22px #ffc34d77,inset 0 0 30px #1d0d05;color:#ffe3a0!important}
+.g-wolf .scene .tx.timer{background:#8a2b25!important;color:#fff3d0!important;border:3px solid #ffd47a;border-radius:12px}
+.g-wolf .stroll{display:none}
+</style>
+<style>@media(min-aspect-ratio:801/1000){
+html body.g-wolf .scene .picks.many.xl{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.3cqw!important}
+html body.g-wolf .scene .picks.many.xl button{font-size:.95cqw!important;padding:.1cqw .3cqw!important;min-height:0}
+html body.g-wolf .scene .list.many.xl{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:2.3cqw;align-content:start;overflow-y:auto}
+}</style>
 </body></html>
