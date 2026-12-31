@@ -7,6 +7,10 @@ const alive=r=>r.players.filter(p=>r.roles[p.id]&&!r.dead.includes(p.id));
 const short=n=>{const c=Array.from(n||'');return c.length>24?c.slice(0,24).join('')+'…':n};
 const name=(r,i)=>short(r.players[i]?.name);
 const clean=v=>String(v||'').trim();
+// ชื่อในห้องเดียวกันห้ามซ้ำ (ไม่สนตัวพิมพ์เล็กใหญ่และจำนวนเว้นวรรค)
+const nameKey=v=>clean(v).replace(/\s+/g,' ').normalize('NFC').toLowerCase();
+const taken=(r,v,me)=>r.players.some(x=>x!==me&&nameKey(x.name)===nameKey(v));
+const freeName=(r,v)=>{let n=v,i=2;while(taken(r,n))n=v+' '+i++;return n};
 const KICKED='คุณถูกเตะออกจากห้อง';
 const clear=r=>r.players.forEach(p=>p.pick=null);
 function start(r){
@@ -241,7 +245,7 @@ function api(q){
     r.kicked.delete(token);
     // แจกหนูตัวแรกที่ยังว่าง (มี 8 ตัว ห้องที่คนเกินจะซ้ำได้)
     const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
-    r.players.push(p={id:r.players.length,key:++r.seq,token,name:clean(q.name)||'ผู้เล่น',face,pick:null});
+    r.players.push(p={id:r.players.length,key:++r.seq,token,name:freeName(r,clean(q.name)||'ผู้เล่น'),face,pick:null});
   }
   if(q.op==='talk')return talk(r,p,q);
   if(r.game==='cheese'||p.result){
@@ -258,7 +262,11 @@ function api(q){
   const host=r.host===p.id;
   if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='cheese'?'cheese':'wolf';
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
-  if(q.op==='rename'&&['lobby','end'].includes(r.phase))p.name=clean(q.name)||p.name;
+  if(q.op==='rename'&&['lobby','end'].includes(r.phase)){
+    const n=clean(q.name);
+    if(n&&taken(r,n,p))fail('ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น');
+    p.name=n||p.name;
+  }
   if(q.op==='face'&&r.phase==='lobby'&&[0,1,2,3,4,5,6,7].includes(q.face)&&!r.players.some(x=>x!==p&&x.face===q.face))p.face=q.face;
   if(q.op==='kick'&&host&&r.phase==='lobby'){
     const i=r.players.findIndex(x=>x.key===q.key&&x!==p);

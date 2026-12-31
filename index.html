@@ -479,6 +479,7 @@ async function call(op,d){
     if(j.error){
       if(j.error===KICKED){seat.drop();reset();el('button','ตกลง','',closePop,pop(KICKED));return}
       if(op==='state'&&['ไม่พบห้อง','เข้าห้องนี้ไม่ได้'].includes(j.error)){seat.drop();reset();el('button','ตกลง','',closePop,pop(j.error));return}
+      if(j.error.startsWith('ชื่อนี้มีคนใช้แล้ว'))el('button','ตกลง','',closePop,pop(j.error));
       err.textContent=j.error;return;
     }
     err.textContent='';code=store.c=j.code;seat.set();
