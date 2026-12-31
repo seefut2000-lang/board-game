@@ -467,6 +467,14 @@ function playerPop(p,s){
       el('i','','av',null,b).style.backgroundPositionX=(f*100/7)+'%';b.ariaLabel='หนูตัวที่ '+(f+1);b.disabled=s.players.some(x=>x.id!==p.id&&x.face===f);
     }
   }
+  if(s.game==='wolf'&&p.id===s.me){
+    el('p','เลือกรูปโปรไฟล์ (ไม่เกี่ยวกับบท)','',null,box);
+    const grid=el('div','','avpick',null,box);
+    for(let a=0;a<14;a++){
+      const b=el('button','',(p.av===a?'on ':'')+'va'+a,()=>{closePop();call('av',{av:a})},grid);
+      b.ariaLabel='รูปที่ '+(a+1);b.disabled=s.players.some(x=>x.id!==p.id&&x.av===a);
+    }
+  }
   if(p.id===s.me)el('button','✏️ เปลี่ยนชื่อ','',()=>renamePop(p.name),box);
   else if(s.host)el('button','เตะออกจากห้อง','main',()=>{closePop();call('kick',{key:p.key})},box);
   el('button','ปิด','',closePop,box);
@@ -1656,7 +1664,7 @@ for(const k in WOLF_ROLE)if(ART[k])ART[k][0]=ART[k][1]=WOLF_ROLE[k];
 function wolfFaces(s){
   if(s.game!=='wolf')return;
   const sc=document.querySelector('body.g-wolf .scene');if(!sc)return;
-  const cls=p=>'va'+(p.key-1)%14;
+  const cls=p=>'va'+(p.av??(p.key-1)%14);
   // ชื่อซ้ำกันได้ จึงจับคู่ทีละคนตามลำดับ
   const taker=()=>{const used=new Set();return fit=>{const p=s.players.filter(x=>!used.has(x.id)&&fit(x)).sort((a,c)=>c.name.length-a.name.length)[0];if(p)used.add(p.id);return p}};
   const card=taker();
@@ -1713,4 +1721,16 @@ new MutationObserver(()=>{
     wolfSkin();wolfFaces(wolfLast);wolfArt();
   });
 }).observe(document.body,{childList:true,subtree:true});</script>
+<style>.pop>div{max-height:88dvh;overflow-y:auto}
+.pop .avpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 10px}
+.pop .avpick button{width:100%;aspect-ratio:1;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #b98a45;background:var(--va) center/cover!important}
+.pop .avpick button.on{border-color:#fff3b0;box-shadow:0 0 0 3px #ffd35c}
+.pop .avpick button:disabled{opacity:.3}
+/* มือถือ: ปุ่มเลือกเวลาคุย ป้ายอยู่บรรทัดบน ปุ่มเว้นช่องไฟ */
+@media(max-aspect-ratio:801/1000){
+html body.g-wolf .mlobby .rules .clockrow{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4cqw;width:100%}
+html body.g-wolf .mlobby .rules .clockrow>:not(button){flex:0 0 100%;text-align:center}
+html body.g-wolf .mlobby .rules .clockrow button{flex:0 0 6.4cqw;width:6.4cqw;min-width:0;height:8cqw;margin:0;padding:0;font-size:3.8cqw;border-radius:1.4cqw!important}
+}
+</style>
 </body></html>

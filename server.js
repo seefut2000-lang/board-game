@@ -206,7 +206,7 @@ function view(r,p){
   if(role==='watch'||role==='seer'||r.game==='cheese')info=r.notes[p.id]||'';
   const cheese=r.game==='cheese'&&r.phase!=='lobby';
   return {skill:cheese&&r.roles[p.id]?skill(r,p):undefined,dur:cheese&&r.phase==='night'?(r.step===7?RECRUIT:HOUR):undefined,canSteal:cheese&&canSteal(r,p),gone:cheese&&r.phase==='night'&&awake(r).includes(p)?r.stolen:undefined,dice:cheese?r.dice[p.id]:undefined,step:cheese?r.step:undefined,awake:cheese&&r.phase==='night'&&awake(r).includes(p),targets:cheese&&r.phase==='night'?targets(r,p):undefined,check,now:Date.now(),code:r.code,phase:r.phase,game:r.game,minutes:r.minutes,opt:r.opt,n:r.n,msg:r.msg,me:p.id,host:r.host===p.id,role,info,pick:p.pick,shot:r.shot,end:r.end,accused:r.accused,log:r.log||[],fx:r.fx||{id:0,list:[]},
-    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,viewing:!!x.result,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,top:end&&r.game==='cheese'?r.voted.includes(x.id):undefined,
+    players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,av:x.av,viewing:!!x.result,dead:r.dead.includes(x.id),voted:['day','vote','confirm'].includes(r.phase)&&x.pick!=null,role:end?r.roles[x.id]:undefined,top:end&&r.game==='cheese'?r.voted.includes(x.id):undefined,
       // เป้าของหมาป่า ส่งให้เฉพาะหมาป่าด้วยกันตอนกลางคืน
       bite:r.phase==='night'&&role==='wolf'&&r.roles[x.id]==='wolf'&&!r.dead.includes(x.id)&&!r.dead.includes(p.id)?x.pick:undefined}))};
 }
@@ -245,7 +245,7 @@ function api(q){
     r.kicked.delete(token);
     // แจกหนูตัวแรกที่ยังว่าง (มี 8 ตัว ห้องที่คนเกินจะซ้ำได้)
     const face=[0,1,2,3,4,5,6,7].find(f=>!r.players.some(x=>x.face===f))??r.players.length%8;
-    r.players.push(p={id:r.players.length,key:++r.seq,token,name:freeName(r,clean(q.name)||'ผู้เล่น'),face,pick:null});
+    r.players.push(p={id:r.players.length,key:++r.seq,token,av:[...Array(14).keys()].find(a=>!r.players.some(x=>x.av===a))??0,name:freeName(r,clean(q.name)||'ผู้เล่น'),face,pick:null});
   }
   if(q.op==='talk')return talk(r,p,q);
   if(r.game==='cheese'||p.result){
@@ -267,6 +267,8 @@ function api(q){
     if(n&&taken(r,n,p))fail('ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น');
     p.name=n||p.name;
   }
+  // รูปโปรไฟล์แวร์วูฟ 14 แบบ เลือกซ้ำกับคนอื่นไม่ได้ และไม่เกี่ยวกับบท
+  if(q.op==='av'&&['lobby','end'].includes(r.phase)&&Number.isInteger(q.av)&&q.av>=0&&q.av<14&&!r.players.some(x=>x!==p&&x.av===q.av))p.av=q.av;
   if(q.op==='face'&&r.phase==='lobby'&&[0,1,2,3,4,5,6,7].includes(q.face)&&!r.players.some(x=>x!==p&&x.face===q.face))p.face=q.face;
   if(q.op==='kick'&&host&&r.phase==='lobby'){
     const i=r.players.findIndex(x=>x.key===q.key&&x!==p);
