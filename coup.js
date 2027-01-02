@@ -6,11 +6,15 @@ const up=(g,i)=>g.h[i].filter(c=>!c.up);
 const living=g=>g.ids.filter(i=>up(g,i).length);
 const nm=(r,i)=>r.players.find(p=>p.id===i)?.name||'?';
 const say=(g,t)=>{g.log.push(t);if(g.log.length>8)g.log.shift()};
+const count=(g,i,k)=>{const s=g.stats[i]||(g.stats[i]={bluff:0,catch:0,coup:0});s[k]++};
+const event=(g,e)=>g.ev={n:++g.evn,...e};
+// บลัฟผ่าน = อ้างบทที่ไม่มี แล้วไม่มีใครจับ
+const slipped=(g,i,role)=>{if(!up(g,i).some(c=>c.r===role))count(g,i,'bluff')};
 function wait(g,stage,who,sec){g.stage=stage;g.who=who;g.seq++;g.end=Date.now()+sec*1000}
 function start(r){
   const n=r.players.length;if(n<2||n>10)throw Error('เกมนี้เล่นได้ 2–10 คน');
   const X=r.coupX==='inspector'?'inspector':'ambassador',copies=n<=6?3:n<=8?4:5;
-  const g=r.c={ids:r.players.map(p=>p.id),X,h:{},coin:{},log:[],seq:0,turn:0,deck:shuffle(['duke','assassin','captain',X,'contessa'].flatMap(x=>Array(copies).fill(x)))};
+  const g=r.c={ids:r.players.map(p=>p.id),X,h:{},coin:{},log:[],seq:0,turn:0,stats:{},evn:0,deck:shuffle(['duke','assassin','captain',X,'contessa'].flatMap(x=>Array(copies).fill(x)))};
   g.ids.forEach(i=>{g.h[i]=[{r:g.deck.pop()},{r:g.deck.pop()}];g.coin[i]=2});
   r.phase='coup';wait(g,'turn',[g.ids[0]],60);
 }
@@ -32,6 +36,7 @@ function lose(r,i,then){
 const others=(g,i)=>living(g).filter(x=>x!==i);
 function declare(r,a,to){
   const g=r.c,by=g.ids[g.turn],[label,role,cost]=A[a];
+  if(a==='coup'){count(g,by,'coup');event(g,{type:'coup',by,to})}
   g.act={a,by,to,role:role==='X'?g.X:role};g.coin[by]-=cost||0;
   say(g,nm(r,by)+': '+label+(to!=null?' → '+nm(r,to):''));
   if(g.act.role)return wait(g,'challenge',others(g,by),15);
@@ -52,6 +57,7 @@ function challenge(r,x){
     g.deck.push(card.r);shuffle(g.deck);card.r=g.deck.pop();
     return lose(r,x,()=>isBlock?next(r):blocking(r));
   }
+  if(!card){count(g,x,'catch');event(g,{type:'challenge',by:x,to:who,role:R[role]})}
   if(!isBlock)g.coin[who]+=A[g.act.a][2]||0;
   lose(r,who,()=>isBlock?resolve(r):next(r));
 }
@@ -100,6 +106,8 @@ function apply(r,i,id){
   if(k==='challenge')return challenge(r,i);
   if(k==='pass'){
     g.who=g.who.filter(x=>x!==i);if(g.who.length)return;
+    if(g.stage==='challenge')slipped(g,g.act.by,g.act.role);
+    if(g.stage==='blockCh')slipped(g,g.block.by,g.block.role);
     return g.stage==='challenge'?blocking(r):g.stage==='block'?resolve(r):next(r);
   }
   if(k==='block'){g.block={by:i,role:v};say(g,nm(r,i)+' ขวางด้วย'+R[v]);return wait(g,'blockCh',others(g,i),15)}
@@ -124,7 +132,7 @@ function view(r,p){
   const base={game:'coup',code:r.code,phase:r.phase,me:p.id,host:r.host===p.id,now:Date.now(),mode:r.coupX||'ambassador',players:r.players.map(x=>({id:x.id,key:x.key,name:x.name,face:x.face,av:x.av})),opt:{},log:[]};
   const g=r.c;if(r.phase!=='coup')return base;
   base.players.forEach(x=>{x.coin=g.coin[x.id];x.cards=g.h[x.id].map(c=>c.up?{r:R[c.r],up:true}:x.id===p.id?{r:R[c.r]}:{})});
-  return {...base,stage:g.stage,who:g.who,turn:g.ids[g.turn],seq:g.seq,end:g.end,log:g.log,opts:options(r,p.id),
+  return {...base,stage:g.stage,who:g.who,turn:g.ids[g.turn],seq:g.seq,end:g.end,log:g.log,opts:options(r,p.id),ev:g.ev,stats:g.stage==='end'?g.stats:undefined,
     act:['turn','end'].includes(g.stage)||!g.act?undefined:{by:g.act.by,to:g.act.to,role:g.stage==='blockCh'?g.block.role:g.act.role,blockBy:g.stage==='blockCh'?g.block.by:undefined},
     peek:g.stage==='inspect'&&g.act.by===p.id?R[g.seen.r]:undefined};
 }
