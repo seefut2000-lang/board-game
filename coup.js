@@ -86,7 +86,7 @@ function options(r,i){
       else add(a,text);
     }
   }
-  if(g.stage==='challenge'||g.stage==='blockCh'){add('challenge','🔍 ขอพิสูจน์');add('pass','ปล่อยผ่าน')}
+  if(g.stage==='challenge'||g.stage==='blockCh'){add('challenge','🔍 ขอพิสูจน์');if(g.stage==='challenge'&&i===g.act.to)blockers(g).forEach(x=>add('block:'+x,'🛡️ ขวางด้วย'+R[x]));add('pass','ปล่อยผ่าน')}
   if(g.stage==='block'){blockers(g).forEach(x=>add('block:'+x,'🛡️ ขวางด้วย'+R[x]));add('pass','ไม่ขวาง')}
   if(g.stage==='lose')up(g,i).forEach((c,k)=>add('card:'+k,'ทิ้ง '+R[c.r]));
   if(g.stage==='show')up(g,i).forEach((c,k)=>add('card:'+k,'ให้ตรวจ '+R[c.r]));

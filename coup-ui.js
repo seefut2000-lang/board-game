@@ -51,37 +51,46 @@ function lobbyArt(s){
   const t=n>10?'เกมนี้เล่นได้ไม่เกิน 10 คน':n<2?'รอผู้เล่นเพิ่ม… (อย่างน้อย 2 คน)':s.host?'▶ เริ่มเกม':'รอเจ้าของห้องเริ่มเกม';
   const go=box(t,470,665,345,46,1.6,'button',()=>call('start'));go.disabled=!(s.host&&ok);go.style.cursor=go.disabled?'default':'pointer';
 }
-// หน้าเล่น: ฉากโต๊ะแครอต ที่นั่งด้านบน แผงตัดสินใจด้านล่าง
-css.textContent+=`#coup.play{padding:max(54px,min(10vw,12vh)) 8px 58px;display:flex;flex-direction:column;overflow:hidden;background:url(/coup-art/bg.webp) center top/cover #17301f}
-#coup.play>*{width:100%;max-width:860px;margin:0 auto}
-#coup .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;flex:none;max-height:38%;overflow-y:auto;padding:12px 0;background:radial-gradient(closest-side,#0d1c2fd9 55%,#0d1c2f00)}
-#coup .seat{width:124px;box-sizing:border-box;padding:4px;border:2px solid #b98a45;border-radius:12px;background:linear-gradient(#70462aee,#3d2010ee);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-#coup .seat .bun{width:64px;height:48px}
-#coup .seat.turn{border-color:#ffe29a;box-shadow:0 0 16px #ffd35c}
-#coup .seat.target{cursor:pointer;border-color:#ff6a55;box-shadow:0 0 14px #ff6a55}
+// หน้าเล่นตามภาพแบบ: ฉาก 1287x681 วางของจริงตามพิกัดบนภาพ
+css.textContent+=`#coup.play{padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#142a22}
+#coup.play .art{position:relative;flex:none;margin:0;max-width:none;width:min(100vw,189dvh);aspect-ratio:1287/681;background:url(/coup-art/play.webp) center/100% 100%;container-type:inline-size}
+#coup.play .art>*{position:absolute;box-sizing:border-box;margin:0}
+#coup .seats{left:0;right:0;top:12.6%;display:flex;flex-wrap:wrap;justify-content:center;gap:.7cqw}
+#coup .seat{width:7.1cqw;padding:.3cqw;border:.2cqw solid #b98a45;border-radius:.8cqw;background:#4a2814ee;font-size:1cqw;line-height:1.3;overflow-wrap:anywhere}
+#coup .seat .bun{width:4cqw;height:3cqw}
+#coup .seat.turn{border-color:#ffe29a;box-shadow:0 0 1.4cqw #ffd35c}
+#coup .seat.target{cursor:pointer;border-color:#ff6a55;box-shadow:0 0 1.2cqw #ff6a55}
 #coup .seat.out{filter:grayscale(1);opacity:.6}
-#coup .chips{display:flex;justify-content:center;gap:3px;margin-top:2px}
-#coup .chips i{width:30px;height:36px;border-radius:5px;border:1px solid #e3bd74;background:#24416b center/cover}
+#coup .chips{display:flex;justify-content:center;gap:.25cqw}
+#coup .chips i{width:2.1cqw;height:2.4cqw;border-radius:.3cqw;border:1px solid #e3bd74;background:#24416b center/cover}
 #coup .chips i.up{filter:grayscale(1) brightness(.6)}
-#coup .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left}
-#coup .stage img{max-height:min(100%,190px);min-width:0;filter:drop-shadow(0 6px 8px #000a)}
-#coup .say{max-width:320px;padding:6px 12px;border-radius:12px;background:#24140be6;border:2px solid #b98a45;font-size:14px}
-#coup .say:empty{display:none}
-#coup .say div:not(:last-child){opacity:.65;font-size:12px}
-#coup .panel{flex:none;max-height:48%;overflow-y:auto;box-sizing:border-box;padding:8px;border:3px solid #b98a45;border-radius:16px;background:linear-gradient(#4a2814f2,#2a170cf2);box-shadow:0 0 0 2px #24140b,0 8px 24px #000a}
-#coup .panel p{margin:4px}
-#ctime{display:inline-block;padding:0 14px;border-radius:20px;border:2px solid #d99a3d;margin-right:8px}
-#coup .cards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0}
-#coup .cards button{display:flex;flex-direction:column;align-items:center;gap:2px;width:108px;margin:0;padding:5px;background:linear-gradient(#fbeecb,#dcb873);color:#3a2010;border:3px solid #8a5a2a;border-radius:10px;cursor:pointer}
-#coup .cards button.sel{border-color:#fff;box-shadow:0 0 14px #ffe29a}
-#coup .cards button:disabled{filter:grayscale(1);opacity:.45;cursor:default}
-#coup .cards img,#coup .cards i{width:100%;height:76px;object-fit:cover;object-position:top;border-radius:6px}
-#coup .cards i{font-style:normal;font-size:34px;display:flex;align-items:center;justify-content:center;background:#7a4a24}
-#coup .cards small{font-size:11px;line-height:1.3}
-#coup .cards b{font-size:14px;line-height:1.25}
-#coup .cards u{margin-top:auto;text-decoration:none;font-size:11px;border-radius:8px;padding:0 7px;color:#fff;background:#a8322a}
+#coup .coins{left:14.1%;top:40%;width:14.6%;aspect-ratio:188/134;background:url(/coup-art/coins.webp) center/100% 100%}
+#coup .coins b{position:absolute;left:56%;width:32%;top:13%;font-size:4.2cqw;line-height:1.1;color:#ffe29a;text-shadow:0 .2cqw .3cqw #3a1c08}
+#coup .model{left:41%;top:40%;height:16%}
+#coup .say{left:50%;top:47%;max-width:22cqw;padding:.5cqw .8cqw;border-radius:.7cqw;background:#2a170ce6;border:.12cqw solid #b98a45;font-size:1.05cqw;text-align:left}
+#coup .say:empty,#coup .panel p:empty{display:none}
+#coup .head{left:50%;top:64.6%;transform:translateX(-50%);z-index:1;white-space:nowrap;padding:.3cqw 2cqw;border-radius:2cqw;border:.2cqw solid #d99a3d;background:#5a2418;font-size:1.15cqw;font-weight:700}
+#coup .panel{left:24.8%;width:50.4%;top:67.5%;height:31.5%;padding:1.4cqw .8cqw .4cqw;border:.4cqw double #d99a3d;border-radius:1.2cqw;background:#5c1c18;overflow-y:auto}
+#coup .panel p{margin:.2cqw;font-size:1.1cqw}
+#coup .cards{display:flex;justify-content:center;gap:.6cqw}
+#coup .cards button{display:flex;flex-direction:column;align-items:center;flex:0 1 6.3cqw;min-width:0;margin:0;padding:.3cqw;background:#f3ddaa;color:#3a2010;border:.2cqw solid #8a5a2a;border-radius:.7cqw;font:inherit;line-height:1.2;cursor:pointer}
+#coup .cards button.sel,#coup .cards button:not(:disabled):hover{border-color:#ffe29a;box-shadow:0 0 1cqw #ffe29a}
+#coup .cards button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+#coup .cards img,#coup .cards i{width:100%;height:5cqw;object-fit:cover;object-position:top;border-radius:.4cqw;font-style:normal;font-size:2.6cqw;display:flex;align-items:center;justify-content:center}
+#coup .cards b{font-size:.95cqw}#coup .cards small{font-size:.75cqw}
+#coup .cards u{margin-top:auto;text-decoration:none;font-size:.75cqw;border-radius:.6cqw;padding:0 .5cqw;color:#fff;background:#a8322a}
 #coup .cards u.has{background:#2f7a3a}
-@media(max-width:600px){#coup .seat{width:31%}#coup .cards button{width:calc(25% - 6px)}#coup .cards img,#coup .cards i{height:54px}#coup .cards small{font-size:10px}#coup .stage img{max-height:min(100%,120px)}}`;
+#coup .resp{display:flex;justify-content:center;gap:.9cqw}
+#coup .resp>div{flex:0 1 15cqw;display:grid;grid-template-columns:4.2cqw 1fr;gap:.4cqw;align-content:space-between;padding:.5cqw;border:.2cqw solid;border-radius:.8cqw;text-align:left;font-size:.8cqw;line-height:1.3}
+#coup .resp img{width:4.2cqw;border-radius:.5cqw}#coup .resp b{display:block;font-size:1.05cqw}
+#coup .resp button{grid-column:1/-1;white-space:nowrap;width:100%;margin:0;padding:.25cqw;border-radius:.6cqw;border:.12cqw solid #ffe29a;background:inherit;color:#fff;font:inherit;font-size:.95cqw;font-weight:700;cursor:pointer}
+#coup .resp .challenge{background:#8a2420;border-color:#e0705a}#coup .resp .block{background:#7a5418;border-color:#ffd978}#coup .resp .pass{background:#2c5c2e;border-color:#8fc46a}
+#coup .panel>button,#coup .panel .cmain>button{margin:.2cqw;padding:.3cqw 1cqw;width:auto;border-radius:.6cqw;border:.15cqw solid #d99a3d;background:#8a2b25;color:#fff3d0;font:inherit;font-size:1cqw}
+@media(max-aspect-ratio:1/1){#coup.play{display:block;overflow-y:auto;padding:56px 8px 70px}#coup.play .art{width:100%;aspect-ratio:auto;min-height:100%;background-size:cover;display:flex;flex-direction:column;align-items:center;gap:8px;container-type:normal;font-size:14px}
+#coup.play .art>*{position:static;transform:none}#coup .seat{width:104px;font-size:13px}#coup .seat .bun{width:64px;height:48px}#coup .chips i{width:28px;height:34px}
+#coup .coins{width:160px}#coup .coins b{position:relative;display:block;margin-left:56%;font-size:40px}#coup .coins{position:relative!important}#coup .model{height:90px}#coup .say,#coup .head{max-width:100%;font-size:14px}
+#coup .panel{width:100%;height:auto;padding:8px}#coup .panel p{font-size:13px}#coup .cards,#coup .resp{flex-wrap:wrap}#coup .cards button{flex:0 0 22%}#coup .cards img,#coup .cards i{height:56px;font-size:28px}#coup .cards b,#coup .cards small,#coup .cards u{font-size:11px}
+#coup .resp>div{flex:1 1 100%;grid-template-columns:56px 1fr;font-size:13px}#coup .resp img{width:56px}#coup .resp b,#coup .resp button,#coup .panel button{font-size:14px}}`;
 const ROLE={duke:'เจ้าพระยา',assassin:'มือสังหาร',captain:'ขุนโจร',ambassador:'ราชทูต',inspector:'ผู้ตรวจการ',contessa:'รัชทายาท'};
 const key=th=>Object.keys(ROLE).find(k=>ROLE[k]===th);
 const src=(kind,k)=>'/coup-art/'+kind+'-'+k+'.webp';
@@ -90,9 +99,9 @@ let picked,pickedSeq;
 const act=(s,id)=>call('act',{id,seq:s.seq});
 const redraw=s=>{show(s)};
 // ปุ่มรูปการ์ด: role=คีย์บท (ไม่มีให้ใช้ไอคอน)
-function card(parent,{role,icon,title,text,tag,has,off,sel},f){
+function card(parent,{role,icon,pic,title,text,tag,has,off,sel},f){
   const b=add('button','',parent,sel?'sel':'');
-  if(role){const m=add('img','',b);m.src=src('art',role);m.alt=ROLE[role]}else add('i',icon,b);
+  if(role){const m=add('img','',b);m.src=src('art',role);m.alt=ROLE[role]}else if(pic){const m=add('img','',b);m.src=src('art',pic);m.alt=''}else add('i',icon,b);
   add('b',title,b);if(text)add('small',text,b);if(tag)add('u',tag,b,has?'has':'');
   b.disabled=!!off;b.onclick=f;return b;
 }
@@ -102,7 +111,7 @@ function hand(s,parent){
   const list=[['income','🥕','หยิบ 1 แครอต'],['aid','🧺','หยิบ 2 แครอต'],['tax','','หยิบ 3 แครอต','duke'],['steal','','ปล้น 2 แครอต','captain'],
     ['kill','','ลอบสังหาร (จ่าย 3)','assassin'],['swap','','สับเปลี่ยนการ์ด',X],...(X==='inspector'?[['spy','','ตรวจการ์ด',X]]:[]),['coup','💥','โค่นอำนาจ (จ่าย 7)']];
   const g=add('div','',parent,'cards');
-  list.forEach(([a,icon,text,role])=>card(g,{role,icon,title:role?ROLE[role]:'ใครก็ใช้ได้',text,sel:picked===a,
+  list.forEach(([a,icon,text,role])=>card(g,{role,icon,pic:role?null:a,title:role?ROLE[role]:'ใครก็ใช้ได้',text,sel:picked===a,
     off:!s.opts.some(o=>o.id.split(':')[0]===a),...(role?claim(s,role):{})},()=>{picked=a;redraw(s)}));
   const opts=s.opts.filter(o=>o.id.split(':')[0]===picked);
   if(!opts.length)return add('p','แตะการ์ดที่อยากใช้',parent);
@@ -122,6 +131,15 @@ function choices(s,parent){
     }else c={icon:k==='keep'?'🤝':'🔄',title:o.label};
     card(g,c,()=>act(s,o.id));
   });
+}
+function respond(s,parent){
+  add('p','คุณจะตอบโต้อย่างไร? (เลือกการกระทำ / บลัฟได้!)',parent);
+  const g=add('div','',parent,'resp'),held=mine(s);
+  const box=(k,title,text)=>{const d=add('div','',g,k),m=add('img','',d);m.src=src('r',k);m.alt='';const t=add('div','',d);add('b',title,t);add('span',text,t);return d};
+  const has=id=>s.opts.some(o=>o.id===id),blocks=s.opts.filter(o=>o.id.startsWith('block:'));
+  if(has('challenge'))btn('🔍 ขอพิสูจน์ (จับโกหก!)',()=>act(s,'challenge'),box('challenge','ขอพิสูจน์','ถ้าเขาโกหก เขาเสียการ์ด ถ้าเขามีจริง คุณเสียการ์ด 💔'));
+  if(blocks.length){const d=box('block','ขัดขวาง','อ้างบทเพื่อขวาง บลัฟได้แม้ไม่มีการ์ด 😏');blocks.forEach(o=>{const r=o.id.split(':')[1];btn('🛡️ '+ROLE[r]+(held.includes(ROLE[r])?' (มีจริง)':' (บลัฟ)'),()=>act(s,o.id),d)})}
+  if(has('pass'))btn('✔ ปล่อยผ่าน',()=>act(s,'pass'),box('pass','ปล่อยผ่าน','ยอมรับ ไม่ตอบโต้'));
 }
 // หลังการ์ด แบนเนอร์เหตุการณ์ หน้าชัยชนะ และคู่มือ
 css.textContent+=`#coup .chips i:not([style]){background-image:url(/coup-art/back.webp)}
@@ -182,22 +200,14 @@ function victory(s){
   btn('กลับห้องรอ',()=>call('lobby'),o);
   btn('ดูโต๊ะ',()=>o.remove(),o);
 }
-css.textContent+=`#coup.play>.panel{display:flex;gap:10px;align-items:flex-start;max-width:min(1180px,94vw)}
-#coup .panel .cmain{flex:1;min-width:0}
-#coup .my{flex:none;border:2px solid #b98a45;border-radius:12px;padding:6px;background:#24140bcc}
-#coup .my div{display:flex;gap:6px;margin-top:4px}
-#coup .my img{width:96px;height:130px;object-fit:cover;border-radius:8px;border:2px solid #e3bd74}
-#coup .my img.up{filter:grayscale(1) brightness(.5)}
-#coup .alert{margin:6px 0;padding:6px 10px;border-radius:10px;border:2px solid #ff6a55;background:#8a2b25;font-weight:700}
-@media(min-width:1100px) and (min-height:700px){#coup .cards button{width:112px}#coup .cards img,#coup .cards i{height:100px}}
-@media(max-width:600px){#coup.play>.panel{display:block;max-width:100%}#coup .my div{justify-content:center}#coup .my img{width:52px;height:62px}}`;
 function show(s){
   const y=document.querySelector('#coup .panel')?.scrollTop;clear();dropBack();st=s;document.querySelectorAll('.sumbtn,.skillbar').forEach(e=>e.remove());
   const helpBtn=()=>{const b=add('button','📖 คู่มือ',document.body,'chelpgo');b.onclick=help};
   if(s.phase!=='coup'){closeFx();seenEv=undefined;lobbyArt(s);return helpBtn()}
   helpBtn();
   if(pickedSeq!==s.seq){picked=null;pickedSeq=s.seq}
-  const root=add('div','',document.body,'play');root.id='coup';
+  const wrap=add('div','',document.body,'play');wrap.id='coup';
+  const root=add('div','',wrap,'art');
   const name=i=>s.players.find(p=>p.id===i)?.name,last=s.log.at(-1)||'';
   const seats=add('div','',root,'seats');
   s.players.forEach(p=>{
@@ -210,21 +220,20 @@ function show(s){
     p.cards.forEach(c=>{const i=add('i','',chips,c.up?'up':'');if(c.r){i.style.backgroundImage=`url(${src('art',key(c.r))})`;i.title=c.r}});
     if(t)d.onclick=()=>act(s,t.id);
   });
-  const mid=add('div','',root,'stage');
+  const me=s.players.find(p=>p.id===s.me);
+  const coins=add('div','',root,'coins');coins.title='แครอตของคุณ';add('b',me.coin,coins);
   const role=s.act?.role||(s.stage==='end'?key(s.players.find(p=>!p.cards.every(c=>c.up))?.cards.find(c=>!c.up)?.r):null);
-  if(role){const m=add('img','',mid);m.src=src('model',role);m.alt=ROLE[role]}
-  const log=add('div','',mid,'say');
-  if(s.act?.role)add('div',name(s.act.blockBy??s.act.by)+' อ้างเป็น'+ROLE[s.act.role],log);
-  s.log.slice(-3).forEach(t=>add('div',t,log));
-  const panel=add('div','',root,'panel'),cards=s.players.find(p=>p.id===s.me).cards;
-  const my=add('div','',panel,'my');add('b','การ์ดของคุณ ('+mine(s).length+' ใบ)',my);const row=add('div','',my);
-  cards.forEach(c=>{const m=add('img','',row,c.up?'up':'');m.src=src('art',key(c.r));m.alt=m.title=c.r});
-  const a=add('div','',panel,'cmain');
-  if(s.stage==='end'){add('h2',last,a);btn('กลับห้องรอ',()=>call('lobby'),a)}
-  else{add('span','',a).id='ctime';add('b',s.opts.length?'ตาคุณตัดสินใจ':'รอ '+s.who.map(name).join(', '),a)}
-  if(['challenge','block','blockCh'].includes(s.stage)&&s.opts.length)add('div','⚠️ '+last+(s.act?.to===s.me?' (เป้าหมายคือคุณ!)':''),a,'alert');
+  if(role){const m=add('img','',root,'model');m.src=src('model',role);m.alt=ROLE[role]}
+  const log=add('div','',root,'say');
+  if(s.act?.role){add('b','⚠️ '+name(s.act.blockBy??s.act.by)+' อ้างเป็น'+ROLE[s.act.role],log);add('div',last+(s.act.to===s.me?' (เป้าหมายคือคุณ!)':''),log)}
+  else s.log.slice(-2).forEach(t=>add('div',t,log));
+  const head=add('div','',root,'head');
+  if(s.stage==='end')head.textContent=last;
+  else{add('span','',head).id='ctime';add('span',s.opts.length?' • ตาคุณตัดสินใจ':' • รอ '+s.who.map(name).join(', '),head)}
+  const panel=add('div','',root,'panel'),a=add('div','',panel,'cmain');
+  if(s.stage==='end')btn('กลับห้องรอ',()=>call('lobby'),a);
   if(s.peek){add('p','การ์ดที่ตรวจเจอ: '+s.peek,a);const m=add('img','',a);m.src=src('card',key(s.peek));m.alt=s.peek;m.style.height='150px'}
-  if(s.stage==='turn'&&s.opts.length)hand(s,a);else if(s.opts.length)choices(s,a);
+  if(s.stage==='turn'&&s.opts.length)hand(s,a);else if(['challenge','block','blockCh'].includes(s.stage)&&s.opts.length)respond(s,a);else if(s.opts.length)choices(s,a);
   if(y)panel.scrollTop=y;
   fx(s);if(s.stage==='end'){closeFx();victory(s)}
 }
