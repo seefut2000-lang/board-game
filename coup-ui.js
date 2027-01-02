@@ -53,6 +53,36 @@ function lobbyArt(s){
   if(s.host)box('',582,723,122,30,1,'button',()=>call('game',{game:'wolf'})).ariaLabel='กลับไปเกมอื่น';
   else box('',582,723,122,30,1).style.cssText+=';background:#24140b';
 }
+// ตาเรา: การ์ดความสามารถครบทุกใบ ใบที่ไม่ได้ถือก็อ้างได้ (บลัฟ)
+css.textContent+=`#coup .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:8px 0}
+#coup .hand button{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:8px 4px;min-height:150px;background:linear-gradient(#fbeecb,#dcb873);color:#3a2010;border:3px solid #8a5a2a}
+#coup .hand button i{font-style:normal;font-size:34px}
+#coup .hand button small{font-size:12px;line-height:1.3}
+#coup .hand button u{margin-top:auto;text-decoration:none;font-size:12px;border-radius:8px;padding:1px 8px;color:#fff;background:#a8322a}
+#coup .hand button u.has{background:#2f7a3a}#coup .hand button u.free{background:#6b5a45}
+#coup .hand button.sel{border-color:#fff;box-shadow:0 0 14px #ffe29a;transform:translateY(-4px)}
+#coup .hand button:disabled{filter:grayscale(1);opacity:.5}`;
+const ROLE={duke:'เจ้าพระยา',assassin:'มือสังหาร',captain:'ขุนโจร',ambassador:'ราชทูต',inspector:'ผู้ตรวจการ',contessa:'รัชทายาท'};
+const mine=s=>s.players.find(p=>p.id===s.me).cards.filter(c=>!c.up).map(c=>c.r);
+let picked,pickedSeq;
+function hand(s,parent){
+  if(pickedSeq!==s.seq){picked=null;pickedSeq=s.seq}
+  const X=s.mode==='inspector'?'inspector':'ambassador',held=mine(s),name=i=>s.players.find(p=>p.id===i)?.name;
+  const list=[['income','🥕','หยิบ 1 แครอต',''],['aid','🥕🥕','หยิบ 2 แครอต','',' · เจ้าพระยาขวางได้'],['tax','👑','หยิบ 3 แครอต','duke'],
+    ['steal','🦝','ปล้น 2 แครอต','captain'],['kill','🗡️','ลอบสังหาร (จ่าย 3)','assassin'],['swap','🔄','สับเปลี่ยนการ์ด',X],
+    ...(X==='inspector'?[['spy','🔍','ตรวจการ์ด',X]]:[]),['','🛡️','กันลอบสังหาร (ใช้ตอนโดน)','contessa'],['coup','💥','โค่นอำนาจ (จ่าย 7)','']];
+  const g=add('div','',parent,'hand');
+  list.forEach(([a,icon,text,role,note])=>{
+    const ok=a&&s.opts.some(o=>o.id.split(':')[0]===a),b=add('button','',g,picked===a&&ok?'sel':'');
+    add('i',icon,b);add('b',role?ROLE[role]:'ใครก็ใช้ได้',b);add('small',text+(note||''),b);
+    add('u',!role?'ไม่ต้องมีการ์ด':held.includes(ROLE[role])?'มีจริง':'บลัฟ',b,!role?'free':held.includes(ROLE[role])?'has':'');
+    b.disabled=!ok;b.onclick=()=>{picked=a;const y=document.getElementById('coup').scrollTop;show(s);document.getElementById('coup').scrollTop=y};
+  });
+  const opts=s.opts.filter(o=>o.id.split(':')[0]===picked);
+  if(!opts.length)return add('p','แตะการ์ดที่อยากใช้',parent);
+  add('p',opts[0].id.includes(':')?'เลือกเป้าหมาย':'ยืนยันการใช้การ์ด',parent);
+  opts.forEach(o=>btn(o.id.includes(':')?'🐰 '+name(+o.id.split(':')[1]):'✔ ใช้เลย',()=>call('act',{id:o.id,seq:s.seq}),parent));
+}
 function show(s){
   const y=document.getElementById('coup')?.scrollTop;clear();dropBack();st=s;document.querySelectorAll('.sumbtn,.skillbar').forEach(e=>e.remove());
   if(s.phase!=='coup')return lobbyArt(s);
@@ -73,7 +103,9 @@ function show(s){
     const a=add('div','',box,'box');
     if(s.stage!=='end'){add('div','',a).id='ctime';add('b',s.opts.length?'ตาคุณตัดสินใจ':'รอ '+s.who.map(name).join(', '),a)}
     if(s.peek)add('p','การ์ดที่ตรวจเจอ: '+s.peek,a);
-    const o=add('div','',a);s.opts.forEach(x=>btn(x.label,()=>call('act',{id:x.id,seq:s.seq}),o));
+    const o=add('div','',a);
+    if(s.stage==='turn'&&s.opts.length)hand(s,o);
+    else s.opts.forEach(x=>{const r=x.id.startsWith('block:')&&ROLE[x.id.slice(6)];btn(x.label+(r?mine(s).includes(r)?' (มีจริง)':' (บลัฟ)':''),()=>call('act',{id:x.id,seq:s.seq}),o)});
     if(s.stage==='end'&&s.host)btn('เล่นอีกรอบ',()=>call('lobby'),a);
   }
   if(y)root.scrollTop=y;
