@@ -125,6 +125,7 @@ function view(r,p){
   const g=r.c;if(r.phase!=='coup')return base;
   base.players.forEach(x=>{x.coin=g.coin[x.id];x.cards=g.h[x.id].map(c=>c.up?{r:R[c.r],up:true}:x.id===p.id?{r:R[c.r]}:{})});
   return {...base,stage:g.stage,who:g.who,turn:g.ids[g.turn],seq:g.seq,end:g.end,log:g.log,opts:options(r,p.id),
+    act:['turn','end'].includes(g.stage)||!g.act?undefined:{by:g.act.by,to:g.act.to,role:g.stage==='blockCh'?g.block.role:g.act.role,blockBy:g.stage==='blockCh'?g.block.by:undefined},
     peek:g.stage==='inspect'&&g.act.by===p.id?R[g.seen.r]:undefined};
 }
 function handle(r,p,q){

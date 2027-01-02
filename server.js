@@ -320,6 +320,9 @@ http.createServer((req,res)=>{
     res.writeHead(m?206:200,{'content-type':'video/mp4','accept-ranges':'bytes','content-length':to-from+1,...(m&&{'content-range':`bytes ${from}-${to}/${file.length}`})});
     return res.end(file.subarray(from,to+1));
   }
+  const art=/^\/coup-art\/([a-z-]+)\.webp$/.exec(req.url);
+  if(art){let file;try{file=fs.readFileSync(path.join(__dirname,'coup-art',art[1]+'.webp'))}catch(e){res.writeHead(404);return res.end()}
+    res.writeHead(200,{'content-type':'image/webp','cache-control':'max-age=86400'});return res.end(file)}
   if(req.url==='/coup-ui.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'coup-ui.js')))}
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(fs.readFileSync(path.join(__dirname,'index.html')));
 }).listen(process.env.PORT||3000);
