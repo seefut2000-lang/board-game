@@ -217,7 +217,7 @@ function toLobby(r){
 }
 // แชทและสัญญาณเสียง: พูด/พิมพ์ได้ตอนรอ กลางวัน โหวต และจบเกม (คนตายฟังได้อย่างเดียว)
 function talk(r,p,q){
-  const open=['lobby','end'].includes(r.phase),can=open||['day','vote','defense','confirm'].includes(r.phase)&&!r.dead.includes(p.id);
+  const open=['lobby','end'].includes(r.phase),can=open||r.phase==='coup'||['day','vote','defense','confirm'].includes(r.phase)&&!r.dead.includes(p.id);
   r.chat=r.chat||[];r.cid=r.cid||0;const now=Date.now(),text=String(q.text||'').trim().slice(0,200);
   if(text&&can&&now-(p.said||0)>500){p.said=now;r.chat.push({id:++r.cid,key:p.key,name:p.name,text});if(r.chat.length>60)r.chat.shift()}
   if(q.vid){p.vid=String(q.vid).slice(0,20);p.voiceAt=now}else p.vid=null;
@@ -228,6 +228,7 @@ function talk(r,p,q){
   const signals=p.sig||[];p.sig=[];
   return {me:p.key,can,msgs:r.chat.filter(m=>m.id>(+q.after||0)),signals,peers:r.players.filter(x=>x!==p&&x.vid&&now-x.voiceAt<8000).map(x=>({key:x.key,vid:x.vid,name:x.name}))};
 }
+const coup=require('./coup');
 function api(q){
   for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
   const token=String(q.token||'');if(token.length<8)fail('ข้อมูลไม่ครบ');
@@ -248,6 +249,7 @@ function api(q){
     r.players.push(p={id:r.players.length,key:++r.seq,token,av:[...Array(14).keys()].find(a=>!r.players.some(x=>x.av===a))??0,name:freeName(r,clean(q.name)||'ผู้เล่น'),face,pick:null});
   }
   if(q.op==='talk')return talk(r,p,q);
+  if(r.game==='coup'&&q.op==='leave'&&r.phase==='lobby'){r.players.splice(p.id,1);r.players.forEach((x,i)=>x.id=i);if(!r.players.length)rooms.delete(r.code);return {}}
   if(r.game==='cheese'||p.result){
     if((q.op==='lobby'||q.op==='leave')&&r.phase==='end')toLobby(r);
     if(q.op==='leave'&&r.phase==='lobby'){
@@ -260,7 +262,8 @@ function api(q){
     if(p.result)return {...p.result,now:Date.now()};
   }
   const host=r.host===p.id;
-  if(q.op==='game'&&host&&r.phase==='lobby')r.game=q.game==='cheese'?'cheese':'wolf';
+  if(q.op==='game'&&host&&r.phase==='lobby')r.game=['cheese','coup'].includes(q.game)?q.game:'wolf';
+  if(r.game==='coup')return coup.handle(r,p,q);
   if(q.op==='time'&&host&&r.phase==='lobby'&&[1,2,3,4,5].includes(q.minutes))r.minutes=q.minutes;
   if(q.op==='rename'&&['lobby','end'].includes(r.phase)){
     const n=clean(q.name);
@@ -275,6 +278,7 @@ function api(q){
     // เรียง id ใหม่ เพราะเกมใช้ id เป็นลำดับในรายชื่อ
     if(i>=0){r.kicked.add(r.players[i].token);r.players.splice(i,1);r.players.forEach((x,n)=>x.id=n)}
   }
+  if(r.game==='coup'&&q.op!=='game')return coup.handle(r,p,q);
   if(q.op==='role'&&host&&r.phase==='lobby'&&Object.hasOwn(r.opt,q.role))r.opt[q.role]=!!q.on;
   if(q.op==='start'&&host&&r.phase==='lobby'){start(r);r.players.forEach(x=>x.result=null)}
   if(q.op==='lobby'&&host&&r.phase==='end'){r.phase='lobby';r.roles={};r.dead=[];r.msg='';r.log=[];r.end=0;clear(r)}
@@ -316,5 +320,6 @@ http.createServer((req,res)=>{
     res.writeHead(m?206:200,{'content-type':'video/mp4','accept-ranges':'bytes','content-length':to-from+1,...(m&&{'content-range':`bytes ${from}-${to}/${file.length}`})});
     return res.end(file.subarray(from,to+1));
   }
+  if(req.url==='/coup-ui.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'coup-ui.js')))}
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(fs.readFileSync(path.join(__dirname,'index.html')));
 }).listen(process.env.PORT||3000);
