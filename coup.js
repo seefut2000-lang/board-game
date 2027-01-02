@@ -138,8 +138,9 @@ function view(r,p){
 }
 function handle(r,p,q){
   if(q.op==='mode'&&r.host===p.id&&r.phase==='lobby')r.coupX=q.mode==='inspector'?'inspector':'ambassador';
-  if(q.op==='start'&&r.host===p.id&&r.phase==='lobby')start(r);
-  if(q.op==='lobby'&&r.host===p.id&&r.phase==='coup'&&r.c.stage==='end')r.phase='lobby';
+  if(q.op==='start'&&r.host===p.id&&r.phase==='lobby'){start(r);r.players.forEach(x=>x.result=null)}
+  // ใครกดก่อนก็กลับห้องรอได้ คนอื่นยังดูหน้าผลของตัวเองต่อจนกว่าจะกด (server.js ใช้ p.result)
+  if(q.op==='lobby'&&r.phase==='coup'&&r.c.stage==='end'){r.players.forEach(x=>x.result=view(r,x));r.phase='lobby';p.result=null}
   tick(r);
   if(q.op==='act'&&r.phase==='coup'&&q.seq===r.c.seq&&options(r,p.id).some(o=>o.id===q.id))apply(r,p.id,q.id);
   return view(r,p);
